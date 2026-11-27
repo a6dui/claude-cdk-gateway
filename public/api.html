@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4fa">
+  <title>Документация API | Claude Gateway, демо</title>
+  <link rel="stylesheet" href="assets/design.css">
+  <link rel="stylesheet" href="assets/console.css">
+  <script defer src="assets/common.js"></script>
+  <script defer src="assets/docs.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="index.html" aria-label="Claude Gateway"><span class="brand-mark" aria-hidden="true"><i></i></span><span>Claude Gateway</span></a>
+      <nav class="topnav" aria-label="Разделы">
+        <a href="index.html">Активация</a><a href="api.html" aria-current="page">Документация</a><a href="admin.html">Управление</a>
+      </nav>
+      <span class="demo-badge"><i></i>Деморежим</span>
+    </div>
+  </header>
+
+  <main class="shell console docs">
+    <header class="section-intro">
+      <h1>Документация API</h1>
+      <p>Проверка ключей CDK и оставшегося лимита. Запросы и ответы приведены для примера.</p>
+    </header>
+
+    <div class="console-layout">
+      <nav class="console-nav doc-nav" aria-label="Оглавление">
+        <a href="#balance" aria-current="location">Лимит ключа</a>
+        <a href="#batch-check">Проверка списка</a>
+        <a href="#errors">Коды ответов</a>
+      </nav>
+
+      <div class="doc-content">
+        <section class="surface doc-section" id="balance" aria-labelledby="balance-title">
+          <header class="doc-section-title"><span class="verb">GET</span><code>/api/v1/balance</code></header>
+          <h2 id="balance-title">Лимит ключа</h2>
+          <p>Сколько активаций доступно по CDK. Ключ передаётся в заголовке <code>Authorization</code>.</p>
+          <div class="codebox">
+            <div class="codebox-bar"><strong>Запрос</strong><button type="button" data-copy="balance-code">Копировать</button></div>
+            <pre><code id="balance-code"><span class="syntax-verb">curl</span> <span class="syntax-value">https://gateway.example/api/v1/balance</span> \
+  -H <span class="syntax-value">'Authorization: Bearer DEMO-A74C-2N81'</span></code></pre>
+          </div>
+          <details class="response">
+            <summary><span class="reply-status">200</span> Пример ответа</summary>
+            <div class="response-content"><pre><code>{
+  "success": true,
+  "product": "claude_cdk",
+  "price_per_verification": 25,
+  "total_uses": 1,
+  "used_uses": 0,
+  "remaining_uses": 1
+}</code></pre></div>
+          </details>
+        </section>
+
+        <section class="surface doc-section" id="batch-check" aria-labelledby="batch-title">
+          <header class="doc-section-title"><span class="verb post">POST</span><code>/api/v1/batch/check</code></header>
+          <h2 id="batch-title">Проверка списка</h2>
+          <p>Передайте список в <code>cdks</code>, чтобы получить статус для каждого ключа.</p>
+          <div class="codebox">
+            <div class="codebox-bar"><strong>Запрос</strong><button type="button" data-copy="batch-code">Копировать</button></div>
+            <pre><code id="batch-code"><span class="syntax-verb">curl</span> -X POST <span class="syntax-value">https://gateway.example/api/v1/batch/check</span> \
+  -H <span class="syntax-value">'Content-Type: application/json'</span> \
+  -d <span class="syntax-value">'{"cdks":["DEMO-A74C-2N81","DEMO-K28F-0B01"]}'</span></code></pre>
+          </div>
+        </section>
+
+        <section class="surface doc-section table-surface" id="errors" aria-labelledby="errors-title">
+          <div class="split-header"><div><h2 id="errors-title">Коды ответов</h2></div></div>
+          <div class="table-scroll" tabindex="0" aria-label="Таблица кодов ответов"><table><thead><tr><th scope="col">Код</th><th scope="col">Что означает</th></tr></thead><tbody>
+            <tr><td class="mono">200</td><td>Запрос выполнен</td></tr>
+            <tr><td class="mono">400</td><td>Ошибка в структуре запроса</td></tr>
+            <tr><td class="mono">401</td><td>Ключ не найден или не задан</td></tr>
+            <tr><td class="mono">403</td><td>Ключ заблокирован</td></tr>
+          </tbody></table></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="shell footer"><span>Claude Gateway</span><span>Интерактивный макет · данные вымышлены</span></footer>
+</body>
+</html>

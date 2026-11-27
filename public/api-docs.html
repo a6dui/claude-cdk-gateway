@@ -1,601 +1,87 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Claude CDK Reseller API — Полная документация</title>
-  <link rel="stylesheet" href="/css/style.css">
-  <style>
-    .docs-container {
-      max-width: 940px;
-      margin: 40px auto 90px;
-      padding: 0 20px;
-    }
-    .endpoint-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      padding: 24px;
-      margin-bottom: 24px;
-      position: relative;
-    }
-    .method-badge {
-      font-size: 0.85rem;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 4px;
-      margin-right: 8px;
-    }
-    .method-get { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); }
-    .method-post { background: rgba(34, 197, 94, 0.2); color: var(--accent-green); border: 1px solid rgba(34, 197, 94, 0.4); }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4fa">
+  <title>Документация API | Claude Gateway, демо</title>
+  <link rel="stylesheet" href="assets/design.css">
+  <link rel="stylesheet" href="assets/console.css">
+  <script defer src="assets/common.js"></script>
+  <script defer src="assets/docs.js"></script>
 </head>
 <body>
-
-  <!-- Header -->
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="/" class="logo-area" style="text-decoration: none;">
-        <span class="logo-icon">⚡</span>
-        <span>CLAUDE GATEWAY</span>
-      </a>
-
-      <div class="header-actions">
-        <button type="button" id="btn-open-get-key-modal" class="pill-btn active" style="background: var(--accent-green); color: #05160c; font-weight: 800; border: none; padding: 7px 16px; font-size: 0.82rem; border-radius: 6px; cursor: pointer;">
-          <span>⚡ Получить API ключ</span>
-        </button>
-        <a href="/" class="btn-lang" style="text-decoration: none;">
-          <span>← На главную</span>
-        </a>
-        <a href="/admin.html" class="btn-lang" style="text-decoration: none;">
-          <span>⚙️ Панель</span>
-        </a>
-      </div>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="index.html" aria-label="Claude Gateway"><span class="brand-mark" aria-hidden="true"><i></i></span><span>Claude Gateway</span></a>
+      <nav class="topnav" aria-label="Разделы">
+        <a href="index.html">Активация</a><a href="api.html" aria-current="page">Документация</a><a href="admin.html">Управление</a>
+      </nav>
+      <span class="demo-badge"><i></i>Деморежим</span>
     </div>
   </header>
 
-  <div class="docs-container">
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 24px;">
-      <div>
-        <h1 style="font-size: 2.2rem; font-weight: 800; color: #fff; margin-bottom: 6px;">Claude CDK Reseller API</h1>
-        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 0;">
-          Base URL: <code style="background: #080d19; padding: 4px 8px; border-radius: 4px; color: var(--accent-green);">http://localhost:3000/api/v1</code>
-        </p>
-      </div>
-      <button type="button" id="btn-open-get-key-inline" class="btn-big-activate" style="width: auto; padding: 10px 22px; font-size: 0.88rem;">
-        <span>⚡ Получить API ключ партнёра</span>
-      </button>
-    </div>
+  <main class="shell console docs">
+    <header class="section-intro">
+      <h1>Документация API</h1>
+      <p>Проверка ключей CDK и оставшегося лимита. Запросы и ответы приведены для примера.</p>
+    </header>
 
-    <!-- FEATURED RESELLER SECTION: TELEGRAM BOT & FUNPAY -->
-    <div class="endpoint-card" style="border: 1px solid var(--accent-green); background: rgba(34, 197, 94, 0.04);">
-      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 1.4rem;">🤖</span>
-          <span style="font-size: 1.3rem; font-weight: 800; color: #fff;">Интеграция с Telegram-ботами и FunPay (Выдача CDK)</span>
-        </div>
-        <span class="status-pill success" style="font-size: 0.8rem; padding: 4px 10px;">ДЛЯ ПРОДАВЦОВ И МАГАЗИНОВ</span>
-      </div>
-      <p style="font-size: 0.88rem; color: #cbd5e1; line-height: 1.6; margin-bottom: 14px;">
-        Используйте этот метод для автоматической выдачи ключей покупателям. Ваш бот генерирует ключ CDK через API и выдаёт его клиенту вместе со ссылкой на ваш сайт. Клиент вводит ключ и данные аккаунта (Email, Пароль, Код с почты) на сайте, ваш поставщик проверяет и подтверждает верификацию в панели, а клиент видит статус <strong>«✓ Верификация прошла успешно»</strong>.
-      </p>
+    <div class="console-layout">
+      <nav class="console-nav doc-nav" aria-label="Оглавление">
+        <a href="#balance" aria-current="location">Лимит ключа</a>
+        <a href="#batch-check">Проверка списка</a>
+        <a href="#errors">Коды ответов</a>
+      </nav>
 
-      <div style="background: #060a14; border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; margin-bottom: 18px;">
-        <div style="font-size: 0.82rem; font-weight: 700; color: #60a5fa; margin-bottom: 6px;">Схема сквозного процесса:</div>
-        <ol style="margin: 0; padding-left: 20px; font-size: 0.82rem; color: #94a3b8; line-height: 1.7;">
-          <li>Покупатель оформляет заказ в Telegram-боте или на FunPay.</li>
-          <li>Бот делает запрос <code>POST /api/v1/reseller/create-key</code> и получает чистый ключ CDK.</li>
-          <li>Бот отправляет покупателю: <em>«Ваш ключ: CLAUDE-XXXX. Перейдите на сайт, укажите данные аккаунта и код»</em>.</li>
-          <li>Покупатель вводит ключ и данные на сайте — заявка уходит поставщику.</li>
-          <li>Поставщик заходит в панель, видит логин/пароль/код, верифицирует аккаунт и жмёт <strong>«✓ Подтвердить активацию»</strong>.</li>
-          <li>На сайте у клиента мгновенно отображается <strong>«✓ Верификация прошла успешно»</strong>.</li>
-        </ol>
-      </div>
-
-      <!-- POST /reseller/create-key -->
-      <div style="border-top: 1px solid var(--border-color); padding-top: 18px; margin-top: 14px;">
-        <div style="display: flex; align-items: center; margin-bottom: 10px;">
-          <span class="method-badge method-post">POST</span>
-          <span style="font-size: 1.15rem; font-weight: 700; color: #fff; font-family: monospace;">/reseller/create-key</span>
-          <span style="font-size: 0.8rem; color: var(--accent-green); margin-left: 10px; font-weight: 600;">— Создание 1 ключа CDK</span>
-        </div>
-
-        <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-bottom: 4px;">cURL для Telegram-бота:</div>
-        <pre class="code-box">curl -X POST http://localhost:3000/api/v1/reseller/create-key \
-  -H "X-Reseller-Token: YOUR_RESELLER_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "client_id": "@buyer_telegram",
-    "note": "Заказ #5892"
-  }'</pre>
-
-        <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-top: 10px; margin-bottom: 4px;">Ответ сервера (JSON):</div>
-        <pre class="code-box">{
-  "success": true,
-  "cdk": "CLAUDE-8FA0-B14C-293E",
-  "activation_url": "http://localhost:3000",
-  "plan": "Claude 3.5 Sonnet — Верификация",
-  "price": 25.00,
-  "status": "ACTIVE",
-  "created_at": "2026-11-19T14:40:00.000Z"
-}</pre>
-      </div>
-
-      <!-- POST /reseller/create-batch -->
-      <div style="border-top: 1px solid var(--border-color); padding-top: 18px; margin-top: 14px;">
-        <div style="display: flex; align-items: center; margin-bottom: 10px;">
-          <span class="method-badge method-post">POST</span>
-          <span style="font-size: 1.15rem; font-weight: 700; color: #fff; font-family: monospace;">/reseller/create-batch</span>
-          <span style="font-size: 0.8rem; color: #38bdf8; margin-left: 10px; font-weight: 600;">— Пакет ключей для FunPay</span>
-        </div>
-
-        <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-bottom: 4px;">cURL (пачка из 10 ключей):</div>
-        <pre class="code-box">curl -X POST http://localhost:3000/api/v1/reseller/create-batch \
-  -H "X-Reseller-Token: YOUR_RESELLER_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "count": 10,
-    "note": "Загрузка в автовыдачу FunPay"
-  }'</pre>
-
-        <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-top: 10px; margin-bottom: 4px;">Ответ сервера (JSON):</div>
-        <pre class="code-box">{
-  "success": true,
-  "count": 10,
-  "keys": [
-    "CLAUDE-8FA0-B14C-293E",
-    "CLAUDE-9C21-44B1-A089",
-    "CLAUDE-F104-E231-77BC"
-  ],
-  "activation_url": "http://localhost:3000"
-}</pre>
-      </div>
-
-      <!-- GET /reseller/check/{cdk} -->
-      <div style="border-top: 1px solid var(--border-color); padding-top: 18px; margin-top: 14px;">
-        <div style="display: flex; align-items: center; margin-bottom: 10px;">
-          <span class="method-badge method-get">GET</span>
-          <span style="font-size: 1.15rem; font-weight: 700; color: #fff; font-family: monospace;">/reseller/check/{cdk}</span>
-          <span style="font-size: 0.8rem; color: #8493ad; margin-left: 10px; font-weight: 600;">— Проверка статуса верификации</span>
-        </div>
-
-        <pre class="code-box">curl -H "X-Reseller-Token: YOUR_RESELLER_TOKEN" \
-  http://localhost:3000/api/v1/reseller/check/CLAUDE-8FA0-B14C-293E</pre>
-
-        <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-top: 10px; margin-bottom: 4px;">Ответ сервера:</div>
-        <pre class="code-box">{
-  "success": true,
-  "cdk": "CLAUDE-8FA0-B14C-293E",
-  "status": "ACTIVE",
-  "is_available": true,
-  "verification_status": "PROCESSING",
-  "verification_message": "Ожидает обработки оператором"
-}</pre>
-      </div>
-    </div>
-
-    <!-- 1. Authentication -->
-    <div class="endpoint-card">
-      <h3 style="font-size: 1.2rem; color: #fff; margin-bottom: 12px;">Authentication</h3>
-      <p style="font-size: 0.86rem; color: #c7d2e5; margin-bottom: 12px;">
-        Use a valid Claude CDK as the API credential. Доступ осуществляется без 2FA и паролей.
-      </p>
-
-      <pre class="code-box">Authorization: Bearer YOUR_CLAUDE_CDK</pre>
-      <div style="font-size: 0.8rem; color: #8493ad; margin: 8px 0;">Alternative header:</div>
-      <pre class="code-box">X-CDK-Key: YOUR_CLAUDE_CDK</pre>
-
-      <div style="background: rgba(239, 68, 68, 0.08); border-left: 3px solid #ef4444; border-radius: 4px; padding: 12px 14px; margin-top: 14px; font-size: 0.83rem; color: #fca5a5; line-height: 1.5;">
-        Backend integration is recommended. Direct browser calls are supported through CORS, but never hard-code a shared CDK in public JavaScript; use only the CDK entered by that customer.
-      </div>
-    </div>
-
-    <!-- 2. GET /balance -->
-    <div class="endpoint-card">
-      <div style="display: flex; align-items: center; margin-bottom: 14px;">
-        <span class="method-badge method-get">GET</span>
-        <span style="font-size: 1.2rem; font-weight: 700; color: #fff; font-family: monospace;">/balance</span>
-      </div>
-
-      <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-bottom: 4px;">cURL example:</div>
-      <pre class="code-box">curl -H "Authorization: Bearer YOUR_CLAUDE_CDK" \
-  http://localhost:3000/api/v1/balance</pre>
-
-      <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-top: 14px; margin-bottom: 4px;">Response (JSON):</div>
-      <pre class="code-box">{
+      <div class="doc-content">
+        <section class="surface doc-section" id="balance" aria-labelledby="balance-title">
+          <header class="doc-section-title"><span class="verb">GET</span><code>/api/v1/balance</code></header>
+          <h2 id="balance-title">Лимит ключа</h2>
+          <p>Сколько активаций доступно по CDK. Ключ передаётся в заголовке <code>Authorization</code>.</p>
+          <div class="codebox">
+            <div class="codebox-bar"><strong>Запрос</strong><button type="button" data-copy="balance-code">Копировать</button></div>
+            <pre><code id="balance-code"><span class="syntax-verb">curl</span> <span class="syntax-value">https://gateway.example/api/v1/balance</span> \
+  -H <span class="syntax-value">'Authorization: Bearer DEMO-A74C-2N81'</span></code></pre>
+          </div>
+          <details class="response">
+            <summary><span class="reply-status">200</span> Пример ответа</summary>
+            <div class="response-content"><pre><code>{
   "success": true,
   "product": "claude_cdk",
-  "total_uses": 100,
-  "used_uses": 12,
-  "remaining_uses": 88
-}</pre>
-    </div>
+  "price_per_verification": 25,
+  "total_uses": 1,
+  "used_uses": 0,
+  "remaining_uses": 1
+}</code></pre></div>
+          </details>
+        </section>
 
-    <!-- 3. POST /tasks -->
-    <div class="endpoint-card">
-      <div style="display: flex; align-items: center; margin-bottom: 14px;">
-        <span class="method-badge method-post">POST</span>
-        <span style="font-size: 1.2rem; font-weight: 700; color: #fff; font-family: monospace;">/tasks</span>
-      </div>
-      <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 12px;">
-        Активация 1 использования CDK и выдача персонального Claude API ключа для покупателя.
-      </p>
-
-      <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-bottom: 4px;">cURL example:</div>
-      <pre class="code-box">curl -X POST http://localhost:3000/api/v1/tasks \
-  -H "Authorization: Bearer YOUR_CLAUDE_CDK" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "client_id": "buyer_telegram_12345",
-    "note": "Заказ #4401"
-  }'</pre>
-
-      <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-top: 14px; margin-bottom: 4px;">Response (HTTP 201 Created):</div>
-      <pre class="code-box">{
-  "success": true,
-  "task": {
-    "task_id": 1421,
-    "client_id": "buyer_telegram_12345",
-    "status": "success",
-    "api_key": "sk-ant-api03-L3ByHd0pu6yotDA18xqRpySIzAz2QmVJzxSr",
-    "plan": "Claude 3.5 Sonnet — Полный",
-    "remaining_uses": 87,
-    "created_at": "2026-11-18T18:40:00.000Z"
-  }
-}</pre>
-      <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 8px;">
-        Submitting the same client identifier again with the same CDK returns the existing task; it does not consume another use.
-      </div>
-    </div>
-
-    <!-- 4. GET /tasks/{task_id} -->
-    <div class="endpoint-card">
-      <div style="display: flex; align-items: center; margin-bottom: 14px;">
-        <span class="method-badge method-get">GET</span>
-        <span style="font-size: 1.2rem; font-weight: 700; color: #fff; font-family: monospace;">/tasks/{task_id}</span>
-      </div>
-
-      <pre class="code-box">curl -H "Authorization: Bearer YOUR_CLAUDE_CDK" \
-  http://localhost:3000/api/v1/tasks/1421</pre>
-
-      <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-top: 14px; margin-bottom: 4px;">Response:</div>
-      <pre class="code-box">{
-  "success": true,
-  "task": {
-    "task_id": 1421,
-    "client_id": "buyer_telegram_12345",
-    "status": "success",
-    "message": "Activation completed",
-    "error_code": "",
-    "result_url": "",
-    "refunded": false,
-    "api_key": "sk-ant-api03-L3ByHd0pu6yotDA18xqRpySIzAz2QmVJzxSr",
-    "remaining_uses": 87
-  }
-}</pre>
-      <div style="font-size: 0.8rem; color: #8493ad; margin-top: 8px;">
-        Possible statuses: <code>pending</code>, <code>running</code>, <code>success</code>, <code>failed</code>, <code>cancelled</code>. Poll every 8–15 seconds; do not poll every second.
-      </div>
-    </div>
-
-    <!-- 5. GET /tasks?limit=50 -->
-    <div class="endpoint-card">
-      <div style="display: flex; align-items: center; margin-bottom: 14px;">
-        <span class="method-badge method-get">GET</span>
-        <span style="font-size: 1.2rem; font-weight: 700; color: #fff; font-family: monospace;">/tasks?limit=50</span>
-      </div>
-      <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 12px;">
-        Returns up to 100 latest tasks owned by the authenticated CDK. This endpoint returns cached state and does not force-refresh the provider.
-      </p>
-
-      <pre class="code-box">curl -H "Authorization: Bearer YOUR_CLAUDE_CDK" \
-  "http://localhost:3000/api/v1/tasks?limit=50"</pre>
-    </div>
-
-    <!-- 6. POST /batch/check -->
-    <div class="endpoint-card">
-      <div style="display: flex; align-items: center; margin-bottom: 14px;">
-        <span class="method-badge method-post">POST</span>
-        <span style="font-size: 1.2rem; font-weight: 700; color: #fff; font-family: monospace;">/batch/check</span>
-      </div>
-      <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 12px;">
-        Check 1–200 CDKs in one request. No Authorization header is required because every submitted CDK authenticates itself.
-      </p>
-
-      <pre class="code-box">curl -X POST http://localhost:3000/api/v1/batch/check \
-  -H "Content-Type: application/json" \
-  -d '{
-    "cdks": ["CLAUDE-FIRST-KEY", "CLAUDE-SECOND-KEY"],
-    "cursor": 0
-  }'</pre>
-      <div style="font-size: 0.8rem; color: #8493ad; margin-top: 8px;">
-        The response contains validity, total/used/remaining uses, task count and the latest task for each line.
-      </div>
-    </div>
-
-    <!-- 7. POST /batch/tasks -->
-    <div class="endpoint-card">
-      <div style="display: flex; align-items: center; margin-bottom: 14px;">
-        <span class="method-badge method-post">POST</span>
-        <span style="font-size: 1.2rem; font-weight: 700; color: #fff; font-family: monospace;">/batch/tasks</span>
-      </div>
-      <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 12px;">
-        Submit 1–200 CDK/client pairs atomically. If validation fails on any line, detailed error reports are returned.
-      </p>
-
-      <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-bottom: 4px;">Request Payload:</div>
-      <pre class="code-box">curl -X POST http://localhost:3000/api/v1/batch/tasks \
-  -H "Content-Type: application/json" \
-  -d '{
-    "entries": [
-      {
-        "cdk": "CLAUDE-FIRST-KEY",
-        "client_id": "client_1@gmail.com"
-      },
-      {
-        "cdk": "CLAUDE-SECOND-KEY",
-        "client_id": "@client_telegram_2"
-      }
-    ]
-  }'</pre>
-
-      <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-top: 14px; margin-bottom: 4px;">Response:</div>
-      <pre class="code-box">{
-  "success": true,
-  "accepted": 2,
-  "rejected": 0,
-  "total": 2,
-  "tasks": [
-    { "line": 1, "task_id": 1422, "client_id": "client_1@gmail.com", "status": "success", "remaining": 0 },
-    { "line": 2, "task_id": 1423, "client_id": "@client_telegram_2", "status": "success", "remaining": 0 }
-  ]
-}</pre>
-    </div>
-
-    <!-- 8. POST /batch/status -->
-    <div class="endpoint-card">
-      <div style="display: flex; align-items: center; margin-bottom: 14px;">
-        <span class="method-badge method-post">POST</span>
-        <span style="font-size: 1.2rem; font-weight: 700; color: #fff; font-family: monospace;">/batch/status</span>
-      </div>
-      <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 12px;">
-        Track up to 200 tasks. Every task is verified against its own CDK; mismatched pairs are never returned.
-      </p>
-
-      <pre class="code-box">curl -X POST http://localhost:3000/api/v1/batch/status \
-  -H "Content-Type: application/json" \
-  -d '{
-    "tasks": [
-      { "cdk": "CLAUDE-FIRST-KEY", "task_id": 1422 },
-      { "cdk": "CLAUDE-SECOND-KEY", "task_id": 1423 }
-    ],
-    "cursor": 0
-  }'</pre>
-      <div style="font-size: 0.8rem; color: #8493ad; margin-top: 8px;">
-        Poll every 10 seconds and send the returned next_cursor.
-      </div>
-    </div>
-
-    <!-- 9. Frontend use -->
-    <div class="endpoint-card">
-      <h3 style="font-size: 1.2rem; color: #fff; margin-bottom: 12px;">Frontend use</h3>
-      <p style="font-size: 0.86rem; color: #c7d2e5; line-height: 1.6;">
-        CORS is enabled for this API. A reseller site can use <code>fetch()</code> from its own domain. Single mode sends the customer's CDK in the <code>Authorization</code> header, batch mode sends one CDK inside each entry. The API does not use cookies.
-      </p>
-    </div>
-
-    <!-- 10. HTTP status codes -->
-    <div class="endpoint-card">
-      <h3 style="font-size: 1.2rem; color: #fff; margin-bottom: 14px;">HTTP status codes</h3>
-      <table class="data-table" style="font-size: 0.85rem;">
-        <thead>
-          <tr>
-            <th style="width: 120px;">Status</th>
-            <th>Meaning</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong style="color: #22c55e;">200</strong></td>
-            <td>Request succeeded or an existing duplicate task was returned.</td>
-          </tr>
-          <tr>
-            <td><strong style="color: #22c55e;">201</strong></td>
-            <td>New task accepted and API key issued.</td>
-          </tr>
-          <tr>
-            <td><strong style="color: #ef4444;">400</strong></td>
-            <td>Invalid data or missing parameters.</td>
-          </tr>
-          <tr>
-            <td><strong style="color: #ef4444;">401</strong></td>
-            <td>Missing or invalid CDK.</td>
-          </tr>
-          <tr>
-            <td><strong style="color: #ef4444;">403</strong></td>
-            <td>Disabled CDK or wrong product.</td>
-          </tr>
-          <tr>
-            <td><strong style="color: #ef4444;">404</strong></td>
-            <td>Task does not belong to this CDK.</td>
-          </tr>
-          <tr>
-            <td><strong style="color: #ef4444;">409</strong></td>
-            <td>No remaining uses or duplicate request still being created.</td>
-          </tr>
-          <tr>
-            <td><strong style="color: #ef4444;">429</strong></td>
-            <td>Rate limit exceeded.</td>
-          </tr>
-          <tr>
-            <td><strong style="color: #ef4444;">502/504</strong></td>
-            <td>Provider unavailable or timed out.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- 11. Error format -->
-    <div class="endpoint-card">
-      <h3 style="font-size: 1.2rem; color: #fff; margin-bottom: 12px;">Error format</h3>
-      <pre class="code-box">{
-  "success": false,
-  "error_code": "invalid_cdk",
-  "message": "Valid CDK is required."
-}</pre>
-      <div style="font-size: 0.8rem; color: #8493ad; margin-top: 8px;">
-        Provider error codes are returned unchanged when available, including: <code>wrong_key</code>, <code>invalid_cdk</code>, <code>no_remaining_uses</code>, <code>disabled_cdk</code>, <code>network_error</code> and <code>unknown_error</code>.
-      </div>
-    </div>
-
-  </div>
-
-  <footer class="site-footer">
-    <div class="container">
-      <p>CLAUDE GATEWAY API DOCUMENTATION © 2026</p>
-    </div>
-  </footer>
-
-  <!-- Modal: Get API Key for Partner / Reseller -->
-  <div class="modal-overlay" id="modal-get-key" style="display: none;">
-    <div class="modal-content" style="max-width: 520px;">
-      <div class="modal-header">
-        <h3 class="modal-title">
-          <span style="color: var(--accent-green);">⚡</span>
-          <span>Получить API ключ партнёра</span>
-        </h3>
-        <button type="button" class="modal-close-btn" id="modal-close-get-key">&times;</button>
-      </div>
-
-      <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 18px;">
-        Для подключения вашего бота, магазина или скрипта укажите данные и установите цену продажи верификации.
-      </p>
-
-      <form id="form-register-reseller" onsubmit="return false;">
-        <div class="form-group" style="margin-bottom: 14px;">
-          <label class="form-label">НАЗВАНИЕ МАГАЗИНА / СЕРВИСА *</label>
-          <input type="text" id="reg-name-input" class="form-control" placeholder="Например: Funpay_Store или BotVerif" required style="padding: 11px;">
-        </div>
-
-        <div class="form-group" style="margin-bottom: 14px;">
-          <label class="form-label">КОНТАКТ ДЛЯ СВЯЗИ (TELEGRAM / EMAIL)</label>
-          <input type="text" id="reg-contact-input" class="form-control" placeholder="@username или partner@gmail.com" style="padding: 11px;">
-        </div>
-
-        <div class="form-group" style="margin-bottom: 18px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <label class="form-label" style="margin-bottom: 0;">ЦЕНА ЗА ПРОДАЖУ ВЕРИФИКАЦИИ ($) *</label>
-            <span style="font-size: 0.75rem; color: var(--accent-green); font-weight: 700;">Автоматически</span>
+        <section class="surface doc-section" id="batch-check" aria-labelledby="batch-title">
+          <header class="doc-section-title"><span class="verb post">POST</span><code>/api/v1/batch/check</code></header>
+          <h2 id="batch-title">Проверка списка</h2>
+          <p>Передайте список в <code>cdks</code>, чтобы получить статус для каждого ключа.</p>
+          <div class="codebox">
+            <div class="codebox-bar"><strong>Запрос</strong><button type="button" data-copy="batch-code">Копировать</button></div>
+            <pre><code id="batch-code"><span class="syntax-verb">curl</span> -X POST <span class="syntax-value">https://gateway.example/api/v1/batch/check</span> \
+  -H <span class="syntax-value">'Content-Type: application/json'</span> \
+  -d <span class="syntax-value">'{"cdks":["DEMO-A74C-2N81","DEMO-K28F-0B01"]}'</span></code></pre>
           </div>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <input type="number" id="reg-price-input" class="form-control" value="25.00" min="1" step="0.5" style="padding: 11px; font-weight: 800; font-size: 1.1rem; color: #22c55e;">
-            <span style="font-size: 1.1rem; color: #94a3b8; font-weight: 700;">USD</span>
-          </div>
-          <div style="font-size: 0.76rem; color: #8493ad; margin-top: 6px;">
-            * Автоматически выставлено рекомендованное значение $25. Вы можете указать свою цену за продажу верификации.
-          </div>
-        </div>
+        </section>
 
-        <button type="submit" id="btn-submit-get-key" class="btn-big-activate" style="margin-bottom: 10px;">
-          <span>⚡ СГЕНЕРИРОВАТЬ API КЛЮЧ</span>
-        </button>
-      </form>
-
-      <!-- Success Result Box -->
-      <div id="reg-success-box" style="display: none; margin-top: 16px;">
-        <div style="background: rgba(34, 197, 94, 0.08); border: 1px solid var(--accent-green); border-radius: 8px; padding: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span style="font-weight: 800; color: #fff; font-size: 0.9rem;">✓ API КЛЮЧ УСПЕШНО СОЗДАН</span>
-            <span class="status-pill success">АКТИВЕН</span>
-          </div>
-          <div style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 4px;">Ваш персональный токен (Bearer / X-CDK-Key):</div>
-          <div style="background: #060a14; border: 1px solid var(--border-color); padding: 10px; border-radius: 6px; font-family: monospace; font-size: 0.88rem; color: #22c55e; word-break: break-all; margin-bottom: 10px;" id="reg-result-token">reseller_...</div>
-          <div style="font-size: 0.78rem; color: #cbd5e1; margin-bottom: 12px;">
-            Установленная цена за продажу верификации: <strong style="color: #22c55e;" id="reg-result-price">$25.00</strong>
-          </div>
-          <button type="button" class="btn-input-action" style="position: static; width: 100%; padding: 10px;" id="btn-copy-reg-token">
-            📋 Скопировать API ключ
-          </button>
-        </div>
+        <section class="surface doc-section table-surface" id="errors" aria-labelledby="errors-title">
+          <div class="split-header"><div><h2 id="errors-title">Коды ответов</h2></div></div>
+          <div class="table-scroll" tabindex="0" aria-label="Таблица кодов ответов"><table><thead><tr><th scope="col">Код</th><th scope="col">Что означает</th></tr></thead><tbody>
+            <tr><td class="mono">200</td><td>Запрос выполнен</td></tr>
+            <tr><td class="mono">400</td><td>Ошибка в структуре запроса</td></tr>
+            <tr><td class="mono">401</td><td>Ключ не найден или не задан</td></tr>
+            <tr><td class="mono">403</td><td>Ключ заблокирован</td></tr>
+          </tbody></table></div>
+        </section>
       </div>
     </div>
-  </div>
+  </main>
 
-  <div id="toast-container" class="toast-container"></div>
-
-  <script>
-    function showToast(msg, type = 'success') {
-      const c = document.getElementById('toast-container');
-      if (!c) return;
-      const t = document.createElement('div');
-      t.className = 'toast ' + type;
-      t.textContent = msg;
-      c.appendChild(t);
-      setTimeout(() => t.remove(), 3500);
-    }
-
-    const modal = document.getElementById('modal-get-key');
-    const openBtn1 = document.getElementById('btn-open-get-key-modal');
-    const openBtn2 = document.getElementById('btn-open-get-key-inline');
-    const closeBtn = document.getElementById('modal-close-get-key');
-
-    const openModal = () => { if (modal) modal.style.display = 'flex'; };
-    const closeModal = () => { if (modal) modal.style.display = 'none'; };
-
-    if (openBtn1) openBtn1.addEventListener('click', openModal);
-    if (openBtn2) openBtn2.addEventListener('click', openModal);
-    if (closeBtn) closeBtn.addEventListener('click', closeModal);
-    if (modal) {
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeModal();
-      });
-    }
-
-    const regForm = document.getElementById('form-register-reseller');
-    if (regForm) {
-      regForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const name = document.getElementById('reg-name-input').value.trim();
-        const contact = document.getElementById('reg-contact-input').value.trim();
-        const price = parseFloat(document.getElementById('reg-price-input').value) || 25.00;
-
-        if (!name) {
-          showToast('Укажите название магазина / сервиса', 'error');
-          return;
-        }
-
-        const btn = document.getElementById('btn-submit-get-key');
-        btn.disabled = true;
-        btn.innerHTML = '<span>⏳ Генерация ключа...</span>';
-
-        try {
-          const res = await fetch('/api/v1/reseller/register', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, contact, price_per_verif: price })
-          });
-          const data = await res.json();
-          if (data.success && data.token) {
-            document.getElementById('reg-success-box').style.display = 'block';
-            document.getElementById('reg-result-token').textContent = data.token;
-            document.getElementById('reg-result-price').textContent = '$' + Number(data.price_per_verif).toFixed(2);
-            showToast('API ключ успешно сгенерирован!', 'success');
-
-            document.getElementById('btn-copy-reg-token').onclick = () => {
-              navigator.clipboard.writeText(data.token);
-              showToast('API ключ скопирован в буфер!', 'success');
-            };
-          } else {
-            showToast(data.error || 'Ошибка создания API ключа', 'error');
-          }
-        } catch {
-          showToast('Ошибка подключения к серверу', 'error');
-        } finally {
-          btn.disabled = false;
-          btn.innerHTML = '<span>⚡ СГЕНЕРИРОВАТЬ API КЛЮЧ</span>';
-        }
-      });
-    }
-  </script>
+  <footer class="shell footer"><span>Claude Gateway</span><span>Интерактивный макет · данные вымышлены</span></footer>
 </body>
 </html>

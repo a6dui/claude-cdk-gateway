@@ -1,441 +1,178 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CLAUDE GATEWAY — Активация CDK и API</title>
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22%20width=%2232%22%20height=%2232%22><text y=%2226%22 font-size=%2226%22>⚡</text></svg>">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4fa">
+  <title>Активация CDK | Claude Gateway</title>
+  <link rel="stylesheet" href="assets/design.css">
+  <script defer src="assets/common.js"></script>
+  <script defer src="assets/orbit.js"></script>
+  <script defer src="assets/activation.js"></script>
 </head>
 <body>
-
-  <!-- Header -->
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="/" class="logo-area">
-        <span class="logo-icon">⚡</span>
-        <span id="site-logo-title">CLAUDE GATEWAY</span>
-      </a>
-
-      <div class="header-actions">
-        <a href="/api-docs.html" id="btn-open-reseller" class="btn-header-reseller" target="_blank" style="text-decoration: none;">
-          <span>API RESELLER</span>
-        </a>
-
-        <a href="/admin.html" id="btn-admin-nav" class="btn-lang" title="Панель управления">
-          <span>⚙️ АДМИН</span>
-        </a>
-
-        <div class="btn-lang" id="lang-switch-btn" title="Сменить язык" style="cursor: pointer; user-select: none;">
-          <span>🇷🇺 RU ▾</span>
-        </div>
-      </div>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="index.html" aria-label="Claude Gateway"><span class="brand-mark" aria-hidden="true"><i></i></span><span>Claude Gateway</span></a>
+      <nav class="topnav" aria-label="Разделы">
+        <a href="index.html" aria-current="page">Активация</a>
+        <a href="api.html">Документация</a>
+        <a href="admin.html">Управление</a>
+      </nav>
+      <span class="demo-badge"><i></i>Шлюз активен</span>
     </div>
   </header>
 
-  <!-- Nav Pills Bar -->
-  <div class="container nav-pills-bar" id="sec-nav-pills">
-    <div class="pills-group">
-      <button class="pill-btn active" id="tab-single">
-        <span>⚡</span> <span data-i18n="tab_single">Один ключ</span>
-      </button>
+  <main class="shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">Активация<br> ключей CDK</h1>
+        <p>Активируйте ключ, отправьте данные на верификацию или проверьте статус ключей.</p>
+        <button class="text-button guide-link" type="button" data-dialog="guide"><span class="i i-help" aria-hidden="true">?</span> Как это работает <span class="arrow-up" aria-hidden="true">↗</span></button>
+      </div>
+      <div class="signal" id="signal" data-state="idle">
+        <div class="signal-grid" aria-hidden="true"></div>
+        <span class="register register-tl" aria-hidden="true"></span><span class="register register-tr" aria-hidden="true"></span>
+        <span class="register register-bl" aria-hidden="true"></span><span class="register register-br" aria-hidden="true"></span>
+        <canvas id="orbit" aria-hidden="true"></canvas>
+        <div class="signal-caption">
+          <span class="signal-label"><span class="signal-dot"></span><span id="signal-status">Ожидает заявку</span></span>
+          <span aria-hidden="true" class="signal-meter"><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+      </div>
+    </section>
 
-      <button class="pill-btn" id="btn-open-batch">
-        <span>📦</span> <span data-i18n="tab_batch">Пакетный режим</span>
-      </button>
-
-      <button class="pill-btn" id="btn-open-check">
-        <span>🔍</span> <span data-i18n="tab_check">Проверить CDK</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- Hero Section -->
-  <section class="hero-section" id="sec-hero">
-    <div class="container">
-      <h1 class="hero-title" id="page-heading">Активация Claude CDK — Верификация</h1>
-      <p class="hero-subtitle" id="page-subheading">Активируйте доступ по вашему ключу CDK</p>
-    </div>
-  </section>
-
-  <!-- Main Content Views -->
-  <div class="container" style="margin-bottom: 50px;">
-
-    <!-- VIEW 1: SINGLE KEY (Default 3-Column Layout) -->
-    <main class="main-grid" id="view-single">
-      <!-- Column 1: Instructions & Requirements -->
-      <aside class="cyber-card" id="col-left">
-        <div class="warning-pill-banner" id="sec-banner-alert">
-          <span>⚠️</span>
-          <span id="banner-alert-text">Инструкция всегда видна — прочитайте перед активацией</span>
+    <div class="workspace">
+      <section class="surface activation" aria-label="Работа с ключами">
+        <div class="tabs" role="tablist" aria-label="Режим ключей" data-tabs>
+          <span class="tab-indicator" aria-hidden="true"></span>
+          <button id="tab-single" type="button" role="tab" aria-selected="true" aria-controls="single"><span class="i i-key" aria-hidden="true"></span>Один ключ</button>
+          <button id="tab-batch" type="button" role="tab" aria-selected="false" aria-controls="batch" tabindex="-1"><span class="i i-stack" aria-hidden="true"></span>Пакетный режим</button>
+          <button id="tab-check" type="button" role="tab" aria-selected="false" aria-controls="check" tabindex="-1"><span class="i i-search" aria-hidden="true"></span>Проверка</button>
         </div>
 
-        <div id="sec-instructions-box">
-          <div class="card-heading-box">
-            <span>■</span>
-            <span id="instructions-heading">ИНСТРУКЦИЯ И ТРЕБОВАНИЯ</span>
+        <div class="panel" id="single" role="tabpanel" aria-labelledby="tab-single">
+          <div class="panel-heading">
+            <h2>Активировать ключ</h2>
+            <p>Укажите ключ CDK и данные для верификации. Код с почты можно ввести позже.</p>
           </div>
-          <p class="card-subheading">Внимательно ознакомьтесь с правилами активации ключа.</p>
+          <ol class="stepper" id="stepper" aria-label="Этапы активации">
+            <li aria-current="step"><span>1</span>Заявка</li>
+            <li><span>2</span>Обработка и код</li>
+            <li><span>3</span>Готово</li>
+          </ol>
+          <form id="single-form" novalidate>
+            <label class="field-label" for="single-key">Ключ CDK</label>
+            <div class="key-field"><span class="i i-key" aria-hidden="true"></span><input id="single-key" name="key" placeholder="CLAUDE-XXXX-XXXX" autocomplete="off" spellcheck="false" maxlength="32" aria-describedby="single-result"></div>
+            
+            <label class="field-label email-label" for="single-email">Электронная почта</label>
+            <div class="key-field"><span class="i i-mail" aria-hidden="true"></span><input id="single-email" type="email" placeholder="client@example.com" maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="email-hint single-result"></div>
+            
+            <label class="field-label" for="single-password" style="margin-top: 14px;">Пароль от аккаунта</label>
+            <div class="key-field"><span class="i i-key" aria-hidden="true"></span><input id="single-password" type="text" placeholder="Пароль от аккаунта" autocomplete="off" spellcheck="false"></div>
 
-          <div class="instructions-list" id="instructions-container">
-            <!-- Dynamic list populated from DB -->
-          </div>
-        </div>
-
-        <div class="alert-box-warning" id="sec-warning-box">
-          <strong style="display:block; margin-bottom: 4px;">▲ Внимание:</strong>
-          <span id="warning-text">Каждый ключ CDK можно активировать только один раз. Внимательно проверяйте введённые символы.</span>
-        </div>
-
-        <div class="quick-action-tiles" id="sec-quick-links">
-          <a href="#" id="link-docs" class="quick-tile" target="_blank">
-            <span class="quick-tile-title">Документация</span>
-            <span class="quick-tile-desc">Claude API Guides ↗</span>
-          </a>
-          <a href="#" id="link-support" class="quick-tile" target="_blank">
-            <span class="quick-tile-title">Поддержка</span>
-            <span class="quick-tile-desc">Telegram Support ↗</span>
-          </a>
-        </div>
-
-        <!-- Custom blocks added by admin in left column -->
-        <div id="custom-blocks-left" style="margin-top: 16px;"></div>
-      </aside>
-
-      <!-- Column 2: Activation Form -->
-      <section class="cyber-card" id="col-center">
-        <!-- Step Stepper -->
-        <div class="form-step-stepper" id="sec-stepper">
-          <div class="step-item active" id="step-ind-1">
-            <div class="step-circle">1</div>
-            <span>Проверка CDK</span>
-          </div>
-          <div class="step-divider"></div>
-          <div class="step-item" id="step-ind-2">
-            <div class="step-circle">2</div>
-            <span>Обработка</span>
-          </div>
-          <div class="step-divider"></div>
-          <div class="step-item" id="step-ind-3">
-            <div class="step-circle">3</div>
-            <span>Готово</span>
-          </div>
-        </div>
-
-        <div class="card-heading-box" style="margin-bottom: 2px;">
-          <span style="color: var(--accent-green);">⚡</span>
-          <span id="form-heading-title">ДАННЫЕ АКТИВАЦИИ CLAUDE</span>
-        </div>
-        <p class="card-subheading" id="form-subheading-text" style="margin-bottom: 20px;">Введите данные ниже. Проверка и верификация оператором занимает 5–20 минут.</p>
-
-        <form id="activation-form" onsubmit="return false;">
-          <!-- Input 1: CDK Key -->
-          <div class="form-group" id="group-cdk-key">
-            <label class="form-label" for="input-cdk">
-              <span>🔑</span> <span id="label-cdk-input">CLAUDE CDK (КЛЮЧ АКТИВАЦИИ)</span>
-            </label>
-            <div class="input-with-button">
-              <input 
-                type="text" 
-                id="input-cdk" 
-                class="form-control" 
-                placeholder="Например: CLAUDE-DEMO-2026-KEY1" 
-                autocomplete="off"
-                spellcheck="false"
-                required
-              >
-              <button type="button" id="btn-quick-verify" class="btn-input-action">Проверить</button>
+            <p class="field-hint" id="email-hint">Укажите контактную почту и пароль аккаунта для проведения верификации оператором.</p>
+            <div class="feedback" id="single-result" role="status" hidden></div>
+            <div class="form-actions">
+              <button type="submit" class="button primary" id="single-submit"><span>Отправить заявку</span><span class="cta-arrow" aria-hidden="true">→</span></button>
+              <button class="text-button" type="button" data-example="single-key">Подставить пример</button>
             </div>
-          </div>
+          </form>
 
-          <!-- Dynamic Custom Fields (Configured in Admin) -->
-          <div id="dynamic-form-fields"></div>
-
-          <!-- Optional Plan Badge (Disabled by default) -->
-          <div class="form-group" id="plan-badge-container" style="display: none;">
-            <div class="plan-select-info">
-              <span style="color: var(--text-muted);">Тариф:</span>
-              <span class="plan-badge" id="detected-plan-badge">
-                <span>⚡</span> <span id="detected-plan-text">-</span>
-              </span>
+          <section id="pending-email" aria-labelledby="pending-title" hidden>
+            <div class="mail-state">
+              <span class="tile-icon" aria-hidden="true"><span class="i i-mail"></span></span>
+              <div><h3 id="pending-title" tabindex="-1">Заявка в обработке</h3><p>Данные приняты для <strong id="pending-address"></strong></p></div>
             </div>
-          </div>
 
-          <!-- Yellow Notice -->
-          <div class="form-yellow-notice" id="sec-form-notice">
-            <div class="notice-text">
-              <strong>▲ Проверьте ключ CDK</strong><br>
-              Убедитесь, что ключ введён без пробелов и лишних символов.
+            <div id="operator-wait-banner" style="background: var(--ok-bg); color: var(--ok); border-radius: 8px; padding: 12px 14px; font-size: 13px; margin: 14px 0; line-height: 1.5;">
+              ⏳ <strong>Заявка принята в работу:</strong> подтверждение оператором занимает от 5 до 20 минут. Если потребуется код подтверждения — введите его в поле ниже.
             </div>
-            <button type="button" class="notice-btn" id="btn-show-guide">
-              📄 Инструкция
-            </button>
-          </div>
 
-          <!-- Submit Button -->
-          <button type="submit" id="btn-submit-activate" class="btn-big-activate">
-            <span>⚡</span>
-            <span id="btn-activate-text">НАЧАТЬ АКТИВАЦИЮ</span>
-          </button>
+            <div id="code-requested-banner" style="display: none; background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 12px 14px; font-size: 13px; margin-bottom: 14px; font-weight: 600;">
+              📨 Оператор запросил код подтверждения из вашего письма! Пожалуйста, укажите его ниже.
+            </div>
 
-          <!-- Live Manual Processing Status Box -->
-          <div id="manual-activation-status-box" style="margin-top: 18px; display: none;"></div>
-        </form>
+            <form id="code-form" novalidate>
+              <label class="field-label" for="email-code">Код из письма (если поступил)</label>
+              <div class="key-field code-field"><input id="email-code" inputmode="numeric" maxlength="8" placeholder="Код с почты" autocomplete="off" aria-describedby="code-result"></div>
+              <div class="feedback" id="code-result" role="status" hidden></div>
+              <div class="form-actions">
+                <button type="submit" class="button primary" id="code-submit"><span>Отправить код</span><span class="cta-arrow" aria-hidden="true">→</span></button>
+                <button class="text-button" type="button" id="defer-code">Ввести позже</button>
+              </div>
+            </form>
+            <div class="form-actions pending-actions">
+              <button class="button primary" type="button" id="resume-code" hidden>Ввести код <span aria-hidden="true">→</span></button>
+              <button class="text-button" type="button" id="edit-request">Изменить данные</button>
+            </div>
+          </section>
 
-        <!-- Custom blocks added by admin in center column -->
-        <div id="custom-blocks-center" style="margin-top: 18px;"></div>
+          <section id="single-complete" hidden>
+            <div class="mail-state complete-state">
+              <span class="tile-icon" aria-hidden="true">✓</span>
+              <div><h3 id="complete-title" tabindex="-1">Верификация пройдена успешно</h3><p>Ключ CDK подтверждён оператором и активирован в системе.</p></div>
+            </div>
+            <button class="text-button" type="button" id="another-key" style="margin-top: 14px;">Активировать другой ключ</button>
+          </section>
+        </div>
+
+        <div class="panel" id="batch" role="tabpanel" aria-labelledby="tab-batch" hidden>
+          <div class="panel-heading"><h2>Пакетный режим</h2><p>Вставьте ключи CDK списком (по одному в строке) для пакетной проверки.</p></div>
+          <form id="batch-form" novalidate>
+            <div class="label-row"><label class="field-label" for="batch-keys">Один ключ на строку</label><span class="mono counter" id="batch-counter">0 / 200</span></div>
+            <textarea id="batch-keys" rows="6" placeholder="CLAUDE-XXXX-XXXX" autocomplete="off" spellcheck="false" aria-describedby="batch-result"></textarea>
+            <div class="feedback" id="batch-result" role="status" hidden></div>
+            <div class="form-actions">
+              <button type="submit" class="button primary"><span>Проверить список</span><span class="cta-arrow" aria-hidden="true">→</span></button>
+              <button class="text-button" type="button" data-example="batch-keys">Подставить пример</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel" id="check" role="tabpanel" aria-labelledby="tab-check" hidden>
+          <div class="panel-heading"><h2>Проверить статус</h2><p>Посмотрите, доступен ли ключ, находится в обработке, активирован или заблокирован.</p></div>
+          <form id="check-form" novalidate>
+            <div class="label-row"><label class="field-label" for="check-keys">Один ключ или список</label><span class="mono counter" id="check-counter">0 / 200</span></div>
+            <textarea id="check-keys" rows="5" placeholder="CLAUDE-XXXX-XXXX" autocomplete="off" spellcheck="false" aria-describedby="check-result"></textarea>
+            <div class="feedback" id="check-result" role="status" hidden></div>
+            <div class="form-actions">
+              <button type="submit" class="button primary"><span>Проверить статус</span><span class="cta-arrow" aria-hidden="true">→</span></button>
+              <button class="text-button" type="button" data-example="check-keys">Подставить пример</button>
+            </div>
+          </form>
+        </div>
       </section>
 
-      <!-- Column 3: Tracked Tasks -->
-      <aside class="cyber-card" id="col-right">
-        <div class="tasks-header">
-          <div>
-            <div class="card-heading-box" style="margin-bottom: 2px;">
-              <span>📋</span>
-              <span>ОТСЛЕЖИВАЕМЫЕ ЗАДАЧИ</span>
-            </div>
-            <p class="card-subheading" style="margin-bottom: 0;">История недавних активаций</p>
-          </div>
-          <button type="button" id="btn-task-another" class="btn-add-key">
-            + ДРУГОЙ КЛЮЧ
-          </button>
-        </div>
-
-        <div class="tasks-list" id="tasks-list-container">
-          <!-- Dynamic task cards loaded via JS -->
-        </div>
-
-        <!-- Custom blocks added by admin in right column -->
-        <div id="custom-blocks-right" style="margin-top: 16px;"></div>
+      <aside class="workspace-side">
+        <section class="surface history" aria-labelledby="history-title">
+          <header class="compact-heading">
+            <span class="tile-icon" aria-hidden="true"><span class="i i-clock"></span></span>
+            <div><h2 id="history-title">История активаций</h2><p>Отслеживание ваших задач</p></div>
+          </header>
+          <ul class="history-list" id="history-list"></ul>
+        </section>
+        <button class="help-card" type="button" data-dialog="guide">
+          <span class="tile-icon" aria-hidden="true"><span class="i i-help">?</span></span>
+          <span><strong>Первый раз здесь?</strong><small>Инструкция по активации</small></span><span class="arrow-up" aria-hidden="true">↗</span>
+        </button>
       </aside>
-    </main>
-
-    <!-- VIEW 2: BATCH MODE (Exact match to Screenshots 4 & 5) -->
-    <div id="view-batch" style="display: none; max-width: 900px; margin: 0 auto;">
-      <div class="cyber-card">
-        <div class="card-heading-box" style="margin-bottom: 4px;">
-          <span>📦</span>
-          <span id="batch-card-title">ПАКЕТНАЯ АКТИВАЦИЯ</span>
-        </div>
-        <p class="card-subheading" id="batch-card-sub" style="margin-bottom: 20px;">Каждый CDK слева сопоставляется с аккаунтом в той же строке справа.</p>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px;">
-          <div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <span class="form-label" id="batch-cdk-label" style="margin-bottom: 0;">■ СПИСОК CDK</span>
-              <span id="batch-cdk-count" style="font-size: 0.75rem; color: var(--text-dim);">0/200 CDK</span>
-            </div>
-            <textarea id="batch-input-cdks" class="form-control" rows="10" placeholder="Один CDK на строку" style="font-family: monospace; font-size: 0.85rem; resize: vertical;"></textarea>
-          </div>
-
-          <div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <span class="form-label" id="batch-tags-label" style="margin-bottom: 0;">■ СПИСОК АККАУНТОВ</span>
-              <span id="batch-tags-count" style="font-size: 0.75rem; color: var(--text-dim);">0/200 аккаунтов</span>
-            </div>
-            <textarea id="batch-input-tags" class="form-control" rows="10" placeholder="gmail---pass---2fa или gmail | pass | 2fa" style="font-family: monospace; font-size: 0.85rem; resize: vertical;"></textarea>
-          </div>
-        </div>
-
-        <div id="batch-help-note" style="background: #080d1a; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 14px; margin-bottom: 20px; font-size: 0.8rem; color: #8493ad; text-align: center;">
-          — Введите CDK и аккаунты в одинаковом порядке строк.
-        </div>
-
-        <button type="button" id="btn-submit-batch" class="btn-big-activate">
-          <span>⚡</span>
-          <span id="batch-btn-text">ОТПРАВИТЬ ПАКЕТ</span>
-        </button>
-
-        <!-- Batch Results -->
-        <div id="batch-execution-results" style="margin-top: 24px; display: none;">
-          <div id="batch-results-header" style="font-weight: 700; color: #fff; margin-bottom: 10px; font-size: 0.9rem;">
-            Результаты пакетной обработки:
-          </div>
-          <div id="batch-results-items" style="display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto;"></div>
-        </div>
-      </div>
-      <div class="portal-bottom-subtext">Портал Claude CDK на 3 месяца</div>
     </div>
+  </main>
 
-    <!-- VIEW 3: CHECK CDK (Exact match to Screenshot 6) -->
-    <div id="view-check" style="display: none; max-width: 760px; margin: 0 auto;">
-      <div class="cyber-card">
-        <div class="card-heading-box" style="margin-bottom: 4px;">
-          <span>🔍</span>
-          <span id="check-card-title">ПРОВЕРКА CLAUDE CDK — 3 МЕСЯЦА</span>
-        </div>
-        <p class="card-subheading" id="check-card-sub" style="margin-bottom: 18px;">Проверка типа CDK, лимита, хода и результатов отправленных задач.</p>
+  <footer class="shell footer"><span>Claude Gateway</span><span>Официальная интеграция API и верификация CDK</span></footer>
 
-        <!-- Sub Tabs -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
-          <button type="button" class="pill-btn active" id="subtab-check-single" style="justify-content: center; border-radius: 8px;">
-            <span>⚡ ПРОВЕРИТЬ 1 CDK</span>
-          </button>
-          <button type="button" class="pill-btn" id="subtab-check-batch" style="justify-content: center; border-radius: 8px;">
-            <span>📦 ПАКЕТНАЯ ПРОВЕРКА</span>
-          </button>
-        </div>
-
-        <!-- Sub View 1: Single Check -->
-        <div id="check-panel-single">
-          <div class="form-group">
-            <label class="form-label" id="check-single-label">CLAUDE CDK — 3 МЕСЯЦА</label>
-            <input type="text" id="input-check-single" class="form-control" placeholder="CLAUDE-FvVbBLivYVbCJvMEFvf1rxgu" style="font-family: monospace; font-size: 1rem; padding: 14px;">
-          </div>
-
-          <button type="button" id="btn-run-check-single" class="btn-big-activate" style="margin-bottom: 12px;">
-            <span>🔍</span> <span id="check-single-btn-text">ПРОВЕРИТЬ CDK</span>
-          </button>
-
-          <button type="button" class="btn-task-del btn-back-to-main" style="width: 100%; padding: 10px; font-size: 0.85rem;">
-            ← НАЗАД К REDEEM
-          </button>
-
-          <div id="single-check-status-box" style="margin-top: 18px; display: none;"></div>
-        </div>
-
-        <!-- Sub View 2: Batch Check -->
-        <div id="check-panel-batch" style="display: none;">
-          <div class="form-group">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <label class="form-label" id="check-batch-label" style="margin-bottom: 0;">■ СПИСОК CDK • ОДИН КЛЮЧ В СТРОКЕ</label>
-              <span id="batch-check-counter" style="font-size: 0.75rem; color: var(--text-dim);">0/200 CDK</span>
-            </div>
-            <textarea id="input-check-batch" class="form-control" rows="8" placeholder="До 200 CDK, по одному в строке" style="font-family: monospace; font-size: 0.85rem;"></textarea>
-          </div>
-
-          <button type="button" id="btn-run-check-batch" class="btn-big-activate" style="margin-bottom: 12px;">
-            <span>🔍</span> <span id="check-batch-btn-text">ПРОВЕРИТЬ СПИСОК</span>
-          </button>
-
-          <button type="button" class="btn-task-del btn-back-to-main" style="width: 100%; padding: 10px; font-size: 0.85rem;">
-            ← НАЗАД К REDEEM
-          </button>
-
-          <div id="batch-check-status-box" style="margin-top: 18px; display: none;"></div>
-        </div>
-      </div>
-      <div class="portal-bottom-subtext">Портал Claude CDK на 3 месяца</div>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-title">
+      <h2 id="guide-title">Как активировать ключ</h2>
+      <form method="dialog"><button class="button icon-button" aria-label="Закрыть" autofocus>×</button></form>
     </div>
-
-  </div>
-
-  <!-- Footer -->
-  <footer class="site-footer">
-    <div class="container">
-      <p id="footer-text">CLAUDE GATEWAY © 2026 • Официальная интеграция API и валидация CDK</p>
-    </div>
-  </footer>
-
-  <!-- Modal: Result / Activation Confirmed -->
-  <div class="modal-overlay" id="modal-result">
-    <div class="modal-content" style="max-width: 480px; text-align: center;">
-      <div class="modal-header" style="justify-content: center; position: relative;">
-        <h3 class="modal-title">
-          <span style="color: var(--accent-green);">✓</span>
-          <span id="modal-res-title">Активация завершена успешно!</span>
-        </h3>
-        <button class="modal-close-btn" style="position: absolute; right: 0;" onclick="closeModal('modal-result')">&times;</button>
-      </div>
-
-      <div style="background: rgba(34, 197, 94, 0.08); border: 1px solid var(--accent-green); border-radius: 8px; padding: 22px 18px; margin: 18px 0;">
-        <div style="font-size: 2.4rem; color: #22c55e; margin-bottom: 8px;">✓</div>
-        <div style="font-size: 1.15rem; font-weight: 800; color: #fff; margin-bottom: 6px;" id="modal-res-status-title">Верификация пройдена успешно</div>
-        <p style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 0; line-height: 1.5;" id="modal-res-status-desc">
-          Ваш ключ CDK успешно проверен и активирован. Доступ предоставлен.
-        </p>
-      </div>
-
-      <div style="margin-top: 18px; text-align: center;">
-        <button class="pill-btn active" id="modal-res-close-btn" style="display: inline-block; padding: 10px 32px;" onclick="closeModal('modal-result')">
-          Закрыть
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Check CDK -->
-  <div class="modal-overlay" id="modal-check">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3 class="modal-title"><span>🔍</span> Проверка статуса CDK</h3>
-        <button class="modal-close-btn" onclick="closeModal('modal-check')">&times;</button>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Введите CDK-код</label>
-        <div class="input-with-button">
-          <input type="text" id="modal-check-input" class="form-control" placeholder="CLAUDE-XXXX-YYYY-ZZZZ">
-          <button type="button" id="modal-check-btn" class="btn-input-action">Проверить</button>
-        </div>
-      </div>
-      <div id="modal-check-result" style="margin-top: 14px; font-size: 0.88rem;"></div>
-    </div>
-  </div>
-
-  <!-- Modal: Batch Mode -->
-  <div class="modal-overlay" id="modal-batch">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3 class="modal-title"><span>📦</span> Пакетный режим проверки CDK</h3>
-        <button class="modal-close-btn" onclick="closeModal('modal-batch')">&times;</button>
-      </div>
-      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
-        Вставьте список ключей CDK (по одному на каждой строке), чтобы массово проверить их валидность:
-      </p>
-      <div class="form-group">
-        <textarea id="batch-cdk-textarea" class="form-control" rows="6" placeholder="CLAUDE-KEY1&#10;CLAUDE-KEY2&#10;CLAUDE-KEY3"></textarea>
-      </div>
-      <button class="btn-big-activate" id="btn-run-batch-check" style="font-size: 0.9rem; padding: 10px;">
-        Проверить пачку ключей
-      </button>
-      <div id="batch-results-list" style="margin-top: 16px; max-height: 250px; overflow-y: auto;"></div>
-    </div>
-  </div>
-
-  <!-- Modal: Reseller API Documentation -->
-  <div class="modal-overlay" id="modal-reseller">
-    <div class="modal-content" style="max-width: 680px;">
-      <div class="modal-header">
-        <h3 class="modal-title"><span>⚡</span> API для реселлеров и партнёров</h3>
-        <button class="modal-close-btn" onclick="closeModal('modal-reseller')">&times;</button>
-      </div>
-      <p style="font-size: 0.86rem; color: #c7d2e5; margin-bottom: 14px;">
-        Интегрируйте активацию Claude CDK в ваши Telegram-боты, сайты магазинов (Funpay, GGSel, Plati) или сервисы через наш официальный REST API.
-      </p>
-
-      <div style="font-size: 0.82rem; font-weight: 700; color: #fff; margin-bottom: 4px;">
-        Эндпоинт активации ключа:
-      </div>
-      <pre class="code-box">POST /api/v1/reseller/activate
-Headers:
-  Content-Type: application/json
-  X-Reseller-Token: &lt;YOUR_PARTNER_TOKEN&gt;
-
-Body:
-{
-  "cdk": "CLAUDE-XXXX-YYYY-ZZZZ",
-  "client_id": "buyer_12345"
-}</pre>
-
-      <div style="font-size: 0.82rem; font-weight: 700; color: #fff; margin-top: 12px; margin-bottom: 4px;">
-        Ответ сервиса:
-      </div>
-      <pre class="code-box">{
-  "success": true,
-  "api_key": "sk-ant-api03-...",
-  "plan": "Claude 3.5 Sonnet — Полный",
-  "activated_at": "2026-11-18T00:00:00.000Z"
-}</pre>
-
-      <div style="margin-top: 16px; font-size: 0.82rem; color: var(--text-muted);">
-        💡 Токены реселлера можно сгенерировать в <a href="/admin.html" style="color: var(--accent-green); text-decoration: underline;">Админ-панели</a> во вкладке «Партнёры / API».
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Notification Container -->
-  <div id="toast-container"></div>
-
-  <script src="/js/app.js"></script>
+    <ol class="guide-steps">
+      <li><h3>Отправьте заявку</h3><p>Укажите ваш ключ CDK, почту и пароль от аккаунта для входа.</p></li>
+      <li><h3>Ожидайте подтверждения</h3><p>Оператор обрабатывает заявку (5–20 минут). Если на почту поступит код, введите его в форме.</p></li>
+      <li><h3>Получите результат</h3><p>После проверки статус ключа в истории сменится на «Активирован».</p></li>
+    </ol>
+    <form method="dialog"><button class="button primary">Понятно <span aria-hidden="true">✓</span></button></form>
+  </dialog>
 </body>
 </html>
