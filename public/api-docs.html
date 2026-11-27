@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f4fa">
-  <title>Документация API | Claude Gateway, демо</title>
+  <title>Документация API | Claude Verif</title>
   <link rel="stylesheet" href="assets/design.css">
   <link rel="stylesheet" href="assets/console.css">
   <script defer src="assets/common.js"></script>
@@ -13,23 +13,23 @@
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <a class="brand" href="index.html" aria-label="Claude Gateway"><span class="brand-mark" aria-hidden="true"><i></i></span><span>Claude Gateway</span></a>
+      <a class="brand" href="index.html" aria-label="Claude Verif"><span class="brand-mark" aria-hidden="true"><i></i></span><span id="cfg-brand-name">Claude Verif</span></a>
       <nav class="topnav" aria-label="Разделы">
-        <a href="index.html">Активация</a><a href="api.html" aria-current="page">Документация</a><a href="admin.html">Управление</a>
+        <a href="index.html">Верификация</a><a href="api.html" aria-current="page">Документация</a><a href="admin.html">Управление</a>
       </nav>
-      <span class="demo-badge"><i></i>Деморежим</span>
+      <span class="demo-badge"><i></i>Verif API</span>
     </div>
   </header>
 
   <main class="shell console docs">
     <header class="section-intro">
-      <h1>Документация API</h1>
-      <p>Проверка ключей CDK и оставшегося лимита. Запросы и ответы приведены для примера.</p>
+      <h1>Документация API Verif</h1>
+      <p>Проверка ключей Verif, баланса и интеграция с ботами и магазинами.</p>
     </header>
 
     <div class="console-layout">
       <nav class="console-nav doc-nav" aria-label="Оглавление">
-        <a href="#balance" aria-current="location">Лимит ключа</a>
+        <a href="#balance" aria-current="location">Лимит ключа Verif</a>
         <a href="#batch-check">Проверка списка</a>
         <a href="#errors">Коды ответов</a>
       </nav>
@@ -37,18 +37,18 @@
       <div class="doc-content">
         <section class="surface doc-section" id="balance" aria-labelledby="balance-title">
           <header class="doc-section-title"><span class="verb">GET</span><code>/api/v1/balance</code></header>
-          <h2 id="balance-title">Лимит ключа</h2>
-          <p>Сколько активаций доступно по CDK. Ключ передаётся в заголовке <code>Authorization</code>.</p>
+          <h2 id="balance-title">Лимит ключа Verif</h2>
+          <p>Сколько верификаций доступно по ключу Verif. Ключ передаётся в заголовке <code>Authorization</code>.</p>
           <div class="codebox">
             <div class="codebox-bar"><strong>Запрос</strong><button type="button" data-copy="balance-code">Копировать</button></div>
-            <pre><code id="balance-code"><span class="syntax-verb">curl</span> <span class="syntax-value">https://gateway.example/api/v1/balance</span> \
-  -H <span class="syntax-value">'Authorization: Bearer DEMO-A74C-2N81'</span></code></pre>
+            <pre><code id="balance-code"><span class="syntax-verb">curl</span> <span class="syntax-value">https://your-domain.com/api/v1/balance</span> \
+  -H <span class="syntax-value">'Authorization: Bearer VERIF-A74C-2N81'</span></code></pre>
           </div>
           <details class="response">
             <summary><span class="reply-status">200</span> Пример ответа</summary>
             <div class="response-content"><pre><code>{
   "success": true,
-  "product": "claude_cdk",
+  "product": "claude_verif",
   "price_per_verification": 25,
   "total_uses": 1,
   "used_uses": 0,
@@ -59,13 +59,13 @@
 
         <section class="surface doc-section" id="batch-check" aria-labelledby="batch-title">
           <header class="doc-section-title"><span class="verb post">POST</span><code>/api/v1/batch/check</code></header>
-          <h2 id="batch-title">Проверка списка</h2>
-          <p>Передайте список в <code>cdks</code>, чтобы получить статус для каждого ключа.</p>
+          <h2 id="batch-title">Проверка списка ключей Verif</h2>
+          <p>Передайте список ключей в массиве <code>cdks</code>, чтобы получить статус верификации для каждого ключа.</p>
           <div class="codebox">
             <div class="codebox-bar"><strong>Запрос</strong><button type="button" data-copy="batch-code">Копировать</button></div>
-            <pre><code id="batch-code"><span class="syntax-verb">curl</span> -X POST <span class="syntax-value">https://gateway.example/api/v1/batch/check</span> \
+            <pre><code id="batch-code"><span class="syntax-verb">curl</span> -X POST <span class="syntax-value">https://your-domain.com/api/v1/batch/check</span> \
   -H <span class="syntax-value">'Content-Type: application/json'</span> \
-  -d <span class="syntax-value">'{"cdks":["DEMO-A74C-2N81","DEMO-K28F-0B01"]}'</span></code></pre>
+  -d <span class="syntax-value">'{"cdks":["VERIF-A74C-2N81","VERIF-K28F-0B01"]}'</span></code></pre>
           </div>
         </section>
 
@@ -74,14 +74,14 @@
           <div class="table-scroll" tabindex="0" aria-label="Таблица кодов ответов"><table><thead><tr><th scope="col">Код</th><th scope="col">Что означает</th></tr></thead><tbody>
             <tr><td class="mono">200</td><td>Запрос выполнен</td></tr>
             <tr><td class="mono">400</td><td>Ошибка в структуре запроса</td></tr>
-            <tr><td class="mono">401</td><td>Ключ не найден или не задан</td></tr>
-            <tr><td class="mono">403</td><td>Ключ заблокирован</td></tr>
+            <tr><td class="mono">401</td><td>Ключ Verif не найден или не задан</td></tr>
+            <tr><td class="mono">403</td><td>Ключ Verif заблокирован</td></tr>
           </tbody></table></div>
         </section>
       </div>
     </div>
   </main>
 
-  <footer class="shell footer"><span>Claude Gateway</span><span>Интерактивный макет · данные вымышлены</span></footer>
+  <footer class="shell footer"><span id="cfg-footer-left">Claude Verif</span><span id="cfg-footer-right">Официальная платформа верификации Verif</span></footer>
 </body>
 </html>

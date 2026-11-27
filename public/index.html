@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f4fa">
-  <title>Активация CDK | Claude Gateway</title>
+  <title>Верификация Verif | Claude Verif</title>
   <link rel="stylesheet" href="assets/design.css">
   <script defer src="assets/common.js"></script>
   <script defer src="assets/orbit.js"></script>
@@ -13,22 +13,22 @@
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <a class="brand" href="index.html" aria-label="Claude Gateway"><span class="brand-mark" aria-hidden="true"><i></i></span><span>Claude Gateway</span></a>
+      <a class="brand" href="index.html" aria-label="Claude Verif"><span class="brand-mark" aria-hidden="true"><i></i></span><span id="cfg-brand-name">Claude Verif</span></a>
       <nav class="topnav" aria-label="Разделы">
-        <a href="index.html" aria-current="page">Активация</a>
-        <a href="api.html">Документация</a>
-        <a href="admin.html">Управление</a>
+        <a href="index.html" aria-current="page" id="nav-verif">Верификация</a>
+        <a href="api.html" id="nav-docs">Документация</a>
+        <a href="admin.html" id="nav-admin">Управление</a>
       </nav>
-      <span class="demo-badge"><i></i>Шлюз активен</span>
+      <span class="demo-badge" id="cfg-header-badge"><i></i><span id="cfg-header-badge-text">Верификация активна</span></span>
     </div>
   </header>
 
   <main class="shell">
-    <section class="hero" aria-labelledby="hero-title">
+    <section class="hero" id="sec-hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Активация<br> ключей CDK</h1>
-        <p>Активируйте ключ, отправьте данные на верификацию или проверьте статус ключей.</p>
-        <button class="text-button guide-link" type="button" data-dialog="guide"><span class="i i-help" aria-hidden="true">?</span> Как это работает <span class="arrow-up" aria-hidden="true">↗</span></button>
+        <h1 id="hero-title">Верификация<br>ключей Verif</h1>
+        <p id="cfg-hero-subtitle">Активируйте ключ Verif, отправьте данные на верификацию или проверьте статус ключей.</p>
+        <button class="text-button guide-link" id="cfg-guide-link" type="button" data-dialog="guide"><span class="i i-help" aria-hidden="true">?</span> <span id="cfg-guide-btn-text">Как это работает</span> <span class="arrow-up" aria-hidden="true">↗</span></button>
       </div>
       <div class="signal" id="signal" data-state="idle">
         <div class="signal-grid" aria-hidden="true"></div>
@@ -42,51 +42,55 @@
       </div>
     </section>
 
-    <div class="workspace">
-      <section class="surface activation" aria-label="Работа с ключами">
-        <div class="tabs" role="tablist" aria-label="Режим ключей" data-tabs>
+    <div id="custom-blocks-above" style="display: grid; gap: 12px; margin-bottom: 18px;"></div>
+
+    <div class="workspace" id="workspace-grid">
+      <section class="surface activation" aria-label="Работа с ключами Verif">
+        <div class="tabs" id="main-tabs" role="tablist" aria-label="Режим верификации" data-tabs>
           <span class="tab-indicator" aria-hidden="true"></span>
-          <button id="tab-single" type="button" role="tab" aria-selected="true" aria-controls="single"><span class="i i-key" aria-hidden="true"></span>Один ключ</button>
-          <button id="tab-batch" type="button" role="tab" aria-selected="false" aria-controls="batch" tabindex="-1"><span class="i i-stack" aria-hidden="true"></span>Пакетный режим</button>
-          <button id="tab-check" type="button" role="tab" aria-selected="false" aria-controls="check" tabindex="-1"><span class="i i-search" aria-hidden="true"></span>Проверка</button>
+          <button id="tab-single" type="button" role="tab" aria-selected="true" aria-controls="single"><span class="i i-key" aria-hidden="true"></span><span id="cfg-tab-single">Один ключ</span></button>
+          <button id="tab-batch" type="button" role="tab" aria-selected="false" aria-controls="batch" tabindex="-1"><span class="i i-stack" aria-hidden="true"></span><span id="cfg-tab-batch">Пакетный режим</span></button>
+          <button id="tab-check" type="button" role="tab" aria-selected="false" aria-controls="check" tabindex="-1"><span class="i i-search" aria-hidden="true"></span><span id="cfg-tab-check">Проверка</span></button>
         </div>
 
         <div class="panel" id="single" role="tabpanel" aria-labelledby="tab-single">
           <div class="panel-heading">
-            <h2>Активировать ключ</h2>
-            <p>Укажите ключ CDK и данные для верификации. Код с почты можно ввести позже.</p>
+            <h2 id="cfg-single-title">Пройти верификацию</h2>
+            <p id="cfg-single-subtitle">Укажите ключ Verif и данные для верификации. Код с почты можно ввести позже.</p>
           </div>
-          <ol class="stepper" id="stepper" aria-label="Этапы активации">
-            <li aria-current="step"><span>1</span>Заявка</li>
-            <li><span>2</span>Обработка и код</li>
-            <li><span>3</span>Готово</li>
+          <ol class="stepper" id="stepper" aria-label="Этапы верификации">
+            <li aria-current="step"><span>1</span><em id="cfg-step1" style="font-style:normal;">Заявка</em></li>
+            <li><span>2</span><em id="cfg-step2" style="font-style:normal;">Обработка и код</em></li>
+            <li><span>3</span><em id="cfg-step3" style="font-style:normal;">Готово</em></li>
           </ol>
           <form id="single-form" novalidate>
-            <label class="field-label" for="single-key">Ключ CDK</label>
-            <div class="key-field"><span class="i i-key" aria-hidden="true"></span><input id="single-key" name="key" placeholder="CLAUDE-XXXX-XXXX" autocomplete="off" spellcheck="false" maxlength="32" aria-describedby="single-result"></div>
-            
-            <label class="field-label email-label" for="single-email">Электронная почта</label>
+            <label class="field-label" for="single-key" id="cfg-key-label">Ключ Verif</label>
+            <div class="key-field"><span class="i i-key" aria-hidden="true"></span><input id="single-key" name="key" placeholder="VERIF-XXXX-XXXX" autocomplete="off" spellcheck="false" maxlength="36" aria-describedby="single-result"></div>
+
+            <label class="field-label email-label" for="single-email" id="cfg-email-label">Электронная почта</label>
             <div class="key-field"><span class="i i-mail" aria-hidden="true"></span><input id="single-email" type="email" placeholder="client@example.com" maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="email-hint single-result"></div>
-            
-            <label class="field-label" for="single-password" style="margin-top: 14px;">Пароль от аккаунта</label>
-            <div class="key-field"><span class="i i-key" aria-hidden="true"></span><input id="single-password" type="text" placeholder="Пароль от аккаунта" autocomplete="off" spellcheck="false"></div>
+
+            <div id="password-field-wrap">
+              <label class="field-label" for="single-password" id="cfg-password-label" style="margin-top: 14px;">Пароль от аккаунта</label>
+              <div class="key-field"><span class="i i-key" aria-hidden="true"></span><input id="single-password" type="text" placeholder="Пароль от аккаунта" autocomplete="off" spellcheck="false"></div>
+            </div>
 
             <p class="field-hint" id="email-hint">Укажите контактную почту и пароль аккаунта для проведения верификации оператором.</p>
             <div class="feedback" id="single-result" role="status" hidden></div>
             <div class="form-actions">
-              <button type="submit" class="button primary" id="single-submit"><span>Отправить заявку</span><span class="cta-arrow" aria-hidden="true">→</span></button>
-              <button class="text-button" type="button" data-example="single-key">Подставить пример</button>
+              <button type="submit" class="button primary" id="single-submit"><span id="cfg-submit-btn">Отправить на верификацию</span><span class="cta-arrow" aria-hidden="true">→</span></button>
+              <button class="text-button" id="btn-example-single" type="button" data-example="single-key">Подставить пример</button>
             </div>
           </form>
 
           <section id="pending-email" aria-labelledby="pending-title" hidden>
             <div class="mail-state">
               <span class="tile-icon" aria-hidden="true"><span class="i i-mail"></span></span>
-              <div><h3 id="pending-title" tabindex="-1">Заявка в обработке</h3><p>Данные приняты для <strong id="pending-address"></strong></p></div>
+              <div><h3 id="pending-title" tabindex="-1">Заявка на верификацию в обработке</h3><p>Данные приняты для <strong id="pending-address"></strong></p></div>
             </div>
 
             <div id="operator-wait-banner" style="background: var(--ok-bg); color: var(--ok); border-radius: 8px; padding: 12px 14px; font-size: 13px; margin: 14px 0; line-height: 1.5;">
-              ⏳ <strong>Заявка принята в работу:</strong> подтверждение оператором занимает от 5 до 20 минут. Если потребуется код подтверждения — введите его в поле ниже.
+              ⏳ Заявка принята в работу (5–20 минут). Если на почту пришёл код — отправьте его ниже. Если по предыдущему коду никто ничего не сделал или пришёл новый — можно отправить код повторно сюда же.
             </div>
 
             <div id="code-requested-banner" style="display: none; background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 12px 14px; font-size: 13px; margin-bottom: 14px; font-weight: 600;">
@@ -94,11 +98,11 @@
             </div>
 
             <form id="code-form" novalidate>
-              <label class="field-label" for="email-code">Код из письма (если поступил)</label>
-              <div class="key-field code-field"><input id="email-code" inputmode="numeric" maxlength="8" placeholder="Код с почты" autocomplete="off" aria-describedby="code-result"></div>
+              <label class="field-label" for="email-code" id="cfg-code-label">Код из письма (если поступил)</label>
+              <div class="key-field code-field"><input id="email-code" inputmode="numeric" maxlength="10" placeholder="Код с почты" autocomplete="off" aria-describedby="code-result"></div>
               <div class="feedback" id="code-result" role="status" hidden></div>
               <div class="form-actions">
-                <button type="submit" class="button primary" id="code-submit"><span>Отправить код</span><span class="cta-arrow" aria-hidden="true">→</span></button>
+                <button type="submit" class="button primary" id="code-submit"><span id="cfg-code-btn">Отправить код</span><span class="cta-arrow" aria-hidden="true">→</span></button>
                 <button class="text-button" type="button" id="defer-code">Ввести позже</button>
               </div>
             </form>
@@ -111,66 +115,69 @@
           <section id="single-complete" hidden>
             <div class="mail-state complete-state">
               <span class="tile-icon" aria-hidden="true">✓</span>
-              <div><h3 id="complete-title" tabindex="-1">Верификация пройдена успешно</h3><p>Ключ CDK подтверждён оператором и активирован в системе.</p></div>
+              <div><h3 id="complete-title" tabindex="-1">Верификация пройдена успешно</h3><p id="cfg-complete-subtitle">Ключ Verif подтверждён оператором и активирован в системе.</p></div>
             </div>
-            <button class="text-button" type="button" id="another-key" style="margin-top: 14px;">Активировать другой ключ</button>
+            <button class="text-button" type="button" id="another-key" style="margin-top: 14px;">Верифицировать другой ключ</button>
           </section>
+
+          <div id="custom-blocks-below" style="display: grid; gap: 12px; margin-top: 18px;"></div>
         </div>
 
         <div class="panel" id="batch" role="tabpanel" aria-labelledby="tab-batch" hidden>
-          <div class="panel-heading"><h2>Пакетный режим</h2><p>Вставьте ключи CDK списком (по одному в строке) для пакетной проверки.</p></div>
+          <div class="panel-heading"><h2 id="cfg-batch-title">Пакетный режим Verif</h2><p id="cfg-batch-subtitle">Вставьте ключи Verif списком (по одному в строке) для пакетной проверки.</p></div>
           <form id="batch-form" novalidate>
-            <div class="label-row"><label class="field-label" for="batch-keys">Один ключ на строку</label><span class="mono counter" id="batch-counter">0 / 200</span></div>
-            <textarea id="batch-keys" rows="6" placeholder="CLAUDE-XXXX-XXXX" autocomplete="off" spellcheck="false" aria-describedby="batch-result"></textarea>
+            <div class="label-row"><label class="field-label" for="batch-keys">Один ключ Verif на строку</label><span class="mono counter" id="batch-counter">0 / 200</span></div>
+            <textarea id="batch-keys" rows="6" placeholder="VERIF-XXXX-XXXX" autocomplete="off" spellcheck="false" aria-describedby="batch-result"></textarea>
             <div class="feedback" id="batch-result" role="status" hidden></div>
             <div class="form-actions">
-              <button type="submit" class="button primary"><span>Проверить список</span><span class="cta-arrow" aria-hidden="true">→</span></button>
-              <button class="text-button" type="button" data-example="batch-keys">Подставить пример</button>
+              <button type="submit" class="button primary"><span id="cfg-batch-btn">Проверить список</span><span class="cta-arrow" aria-hidden="true">→</span></button>
+              <button class="text-button" id="btn-example-batch" type="button" data-example="batch-keys">Подставить пример</button>
             </div>
           </form>
         </div>
 
         <div class="panel" id="check" role="tabpanel" aria-labelledby="tab-check" hidden>
-          <div class="panel-heading"><h2>Проверить статус</h2><p>Посмотрите, доступен ли ключ, находится в обработке, активирован или заблокирован.</p></div>
+          <div class="panel-heading"><h2 id="cfg-check-title">Проверить статус Verif</h2><p id="cfg-check-subtitle">Посмотрите, доступен ли ключ Verif, находится в обработке, активирован или заблокирован.</p></div>
           <form id="check-form" novalidate>
-            <div class="label-row"><label class="field-label" for="check-keys">Один ключ или список</label><span class="mono counter" id="check-counter">0 / 200</span></div>
-            <textarea id="check-keys" rows="5" placeholder="CLAUDE-XXXX-XXXX" autocomplete="off" spellcheck="false" aria-describedby="check-result"></textarea>
+            <div class="label-row"><label class="field-label" for="check-keys">Один ключ Verif или список</label><span class="mono counter" id="check-counter">0 / 200</span></div>
+            <textarea id="check-keys" rows="5" placeholder="VERIF-XXXX-XXXX" autocomplete="off" spellcheck="false" aria-describedby="check-result"></textarea>
             <div class="feedback" id="check-result" role="status" hidden></div>
             <div class="form-actions">
-              <button type="submit" class="button primary"><span>Проверить статус</span><span class="cta-arrow" aria-hidden="true">→</span></button>
-              <button class="text-button" type="button" data-example="check-keys">Подставить пример</button>
+              <button type="submit" class="button primary"><span id="cfg-check-btn">Проверить статус</span><span class="cta-arrow" aria-hidden="true">→</span></button>
+              <button class="text-button" id="btn-example-check" type="button" data-example="check-keys">Подставить пример</button>
             </div>
           </form>
         </div>
       </section>
 
-      <aside class="workspace-side">
-        <section class="surface history" aria-labelledby="history-title">
+      <aside class="workspace-side" id="workspace-side">
+        <section class="surface history" id="sec-history" aria-labelledby="history-title">
           <header class="compact-heading">
             <span class="tile-icon" aria-hidden="true"><span class="i i-clock"></span></span>
-            <div><h2 id="history-title">История активаций</h2><p>Отслеживание ваших задач</p></div>
+            <div><h2 id="history-title">История верификаций</h2><p id="cfg-history-subtitle">Отслеживание ваших заявок</p></div>
           </header>
           <ul class="history-list" id="history-list"></ul>
         </section>
-        <button class="help-card" type="button" data-dialog="guide">
+        <button class="help-card" id="sec-help-card" type="button" data-dialog="guide">
           <span class="tile-icon" aria-hidden="true"><span class="i i-help">?</span></span>
-          <span><strong>Первый раз здесь?</strong><small>Инструкция по активации</small></span><span class="arrow-up" aria-hidden="true">↗</span>
+          <span><strong id="cfg-help-title">Первый раз здесь?</strong><small id="cfg-help-subtitle">Инструкция по верификации</small></span><span class="arrow-up" aria-hidden="true">↗</span>
         </button>
+        <div id="custom-blocks-sidebar" style="display: grid; gap: 12px;"></div>
       </aside>
     </div>
   </main>
 
-  <footer class="shell footer"><span>Claude Gateway</span><span>Официальная интеграция API и верификация CDK</span></footer>
+  <footer class="shell footer" id="sec-footer"><span id="cfg-footer-left">Claude Verif</span><span id="cfg-footer-right">Официальная платформа верификации Verif</span></footer>
 
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="dialog-title">
-      <h2 id="guide-title">Как активировать ключ</h2>
+      <h2 id="guide-title">Как пройти верификацию</h2>
       <form method="dialog"><button class="button icon-button" aria-label="Закрыть" autofocus>×</button></form>
     </div>
     <ol class="guide-steps">
-      <li><h3>Отправьте заявку</h3><p>Укажите ваш ключ CDK, почту и пароль от аккаунта для входа.</p></li>
-      <li><h3>Ожидайте подтверждения</h3><p>Оператор обрабатывает заявку (5–20 минут). Если на почту поступит код, введите его в форме.</p></li>
-      <li><h3>Получите результат</h3><p>После проверки статус ключа в истории сменится на «Активирован».</p></li>
+      <li><h3 id="cfg-g1-t">Отправьте заявку</h3><p id="cfg-g1-p">Укажите ваш ключ Verif, почту и пароль от аккаунта для входа.</p></li>
+      <li><h3 id="cfg-g2-t">Ожидайте подтверждения</h3><p id="cfg-g2-p">Оператор обрабатывает заявку (5–20 минут). Если на почту поступит код, введите его в форме.</p></li>
+      <li><h3 id="cfg-g3-t">Получите результат</h3><p id="cfg-g3-p">После проверки статус ключа Verif в истории сменится на «Активирован».</p></li>
     </ol>
     <form method="dialog"><button class="button primary">Понятно <span aria-hidden="true">✓</span></button></form>
   </dialog>

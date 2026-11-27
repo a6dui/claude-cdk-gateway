@@ -42,6 +42,7 @@
     }
     return res;
   }
+  window.adminAuthFetch = authFetch;
 
   // Login handler
   loginForm?.addEventListener('submit', async event => {
@@ -119,29 +120,28 @@
     try {
       await Promise.all([loadTasks(), loadKeys()]);
       updateMetricsAndChart();
+      if (typeof window.loadSiteEditorConfig === 'function') window.loadSiteEditorConfig();
     } catch (e) {}
   }
 
   async function loadTasks() {
     try {
-      const res = await authFetch('/api/admin/tasks');
+      const res = await authFetch('/api/admin/tasks?limit=200');
       const data = await res.json();
-      if (Array.isArray(data)) {
-        cachedTasks = data;
-        renderRecentOperations();
-        renderOperations();
-      }
+      const list = Array.isArray(data) ? data : (Array.isArray(data.tasks) ? data.tasks : []);
+      cachedTasks = list;
+      renderRecentOperations();
+      renderOperations();
     } catch (e) {}
   }
 
   async function loadKeys() {
     try {
-      const res = await authFetch('/api/admin/keys');
+      const res = await authFetch('/api/admin/keys?limit=500');
       const data = await res.json();
-      if (Array.isArray(data)) {
-        cachedKeys = data;
-        renderKeys();
-      }
+      const list = Array.isArray(data) ? data : (Array.isArray(data.keys) ? data.keys : []);
+      cachedKeys = list;
+      renderKeys();
     } catch (e) {}
   }
 
@@ -404,7 +404,7 @@
   byId('generate-form')?.addEventListener('submit', async event => {
     event.preventDefault();
     const count = parseInt(byId('key-count').value, 10);
-    const prefix = byId('key-prefix').value.trim() || 'CLAUDE-';
+    const prefix = byId('key-prefix').value.trim() || 'VERIF-';
     const plan_name = 'Верификация';
 
     if (!count || count < 1 || count > 500) {

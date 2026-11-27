@@ -23,12 +23,13 @@ function generateApiKey(prefix = 'sk-ant-api03-') {
   return prefix + randomPart;
 }
 
-// Helper to generate a CDK key: e.g. CLAUDE-XXXX-YYYY-ZZZZ
-function generateCdkCode(prefix = 'CLAUDE') {
+// Helper to generate a Verif key: e.g. VERIF-XXXX-YYYY-ZZZZ
+function generateCdkCode(prefix = 'VERIF') {
+  const cleanPrefix = String(prefix || 'VERIF').trim().replace(/-+$/, '').toUpperCase() || 'VERIF';
   const seg1 = crypto.randomBytes(2).toString('hex').toUpperCase();
   const seg2 = crypto.randomBytes(2).toString('hex').toUpperCase();
   const seg3 = crypto.randomBytes(2).toString('hex').toUpperCase();
-  return `${prefix}-${seg1}-${seg2}-${seg3}`;
+  return `${cleanPrefix}-${seg1}-${seg2}-${seg3}`;
 }
 
 // Admin Auth Middleware
@@ -118,14 +119,14 @@ app.post('/api/cdk/verify', (req, res) => {
   try {
     const { cdk } = req.body;
     if (!cdk || typeof cdk !== 'string') {
-      return res.status(400).json({ success: false, error: 'Введите корректный ключ CDK' });
+      return res.status(400).json({ success: false, error: 'Введите корректный ключ Verif' });
     }
 
     const cleanCdk = cdk.trim().toUpperCase();
     const row = db.prepare('SELECT key_code, plan_name, status, max_uses, used_count FROM cdk_keys WHERE key_code = ?').get(cleanCdk);
 
     if (!row) {
-      return res.status(404).json({ success: false, error: 'Ключ CDK не найден. Проверьте правильность ввода.' });
+      return res.status(404).json({ success: false, error: 'Ключ Verif не найден. Проверьте правильность ввода.' });
     }
 
     if (row.status === 'DISABLED') {
@@ -153,7 +154,7 @@ app.post('/api/cdk/activate', (req, res) => {
   try {
     const { cdk, account_tag, extra_fields } = req.body;
     if (!cdk || typeof cdk !== 'string') {
-      return res.status(400).json({ success: false, error: 'Укажите ключ CDK' });
+      return res.status(400).json({ success: false, error: 'Укажите ключ Verif' });
     }
 
     const cleanCdk = cdk.trim().toUpperCase();
@@ -191,7 +192,7 @@ app.post('/api/cdk/activate', (req, res) => {
 
       return res.status(404).json({
         success: false,
-        error: 'Ключ CDK не найден',
+        error: 'Ключ Verif не найден',
         task: { task_number: taskNumber, status: 'ERROR', message: 'Ключ не найден в базе' }
       });
     }
@@ -422,15 +423,19 @@ app.post('/api/cdk/batch-verify', (req, res) => {
       if (!code) return null;
       const row = db.prepare('SELECT key_code, plan_name, status, max_uses, used_count FROM cdk_keys WHERE key_code = ?').get(code);
       if (!row) {
-        return { cdk: code, valid: false, reason: 'Не найден' };
+        return { cdk: code, valid: false, status: 'NOT_FOUND', reason: 'Не найден' };
       }
       if (row.status === 'DISABLED') {
-        return { cdk: code, valid: false, reason: 'Заблокирован' };
+        return { cdk: code, valid: false, status: 'DISABLED', reason: 'Заблокирован' };
       }
       if (row.status === 'REDEEMED' || row.used_count >= row.max_uses) {
-        return { cdk: code, valid: false, reason: 'Уже активирован' };
+        return { cdk: code, valid: false, status: 'REDEEMED', reason: 'Уже активирован' };
       }
-      return { cdk: code, valid: true, plan: row.plan_name, remaining: row.max_uses - row.used_count };
+      const pendingTask = db.prepare("SELECT id FROM tasks WHERE cdk_key = ? AND status = 'PROCESSING' LIMIT 1").get(code);
+      if (pendingTask) {
+        return { cdk: code, valid: true, status: 'PROCESSING', plan: row.plan_name, remaining: row.max_uses - row.used_count };
+      }
+      return { cdk: code, valid: true, status: 'ACTIVE', plan: row.plan_name, remaining: row.max_uses - row.used_count };
     }).filter(Boolean);
 
     res.json({ success: true, results });
@@ -1589,7 +1594,8 @@ app.post('/api/admin/settings', requireSuperAdmin, (req, res) => {
       buy_cdk_link,
       custom_form_fields,
       enabled_sections,
-      custom_blocks
+      custom_blocks,
+      ui_config
     } = req.body;
 
     if (site_title !== undefined) setSetting('site_title', site_title);
@@ -1616,6 +1622,9 @@ app.post('/api/admin/settings', requireSuperAdmin, (req, res) => {
     }
     if (custom_blocks !== undefined) {
       setSetting('custom_blocks', typeof custom_blocks === 'string' ? custom_blocks : JSON.stringify(custom_blocks));
+    }
+    if (ui_config !== undefined) {
+      setSetting('ui_config', typeof ui_config === 'string' ? ui_config : JSON.stringify(ui_config));
     }
 
     if (instructions_list) {

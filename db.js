@@ -91,19 +91,19 @@ try { db.exec("ALTER TABLE tasks ADD COLUMN code_requested INTEGER DEFAULT 0;");
 // Default settings helper
 function initDefaultSettings() {
   const defaults = {
-    site_title: 'CLAUDE GATEWAY',
-    page_heading: 'Активация Claude CDK — Верификация',
-    page_subheading: 'Активируйте доступ по вашему ключу CDK',
+    site_title: 'Claude Verif',
+    page_heading: 'Верификация ключей Verif',
+    page_subheading: 'Активируйте ключ Verif и пройдите верификацию аккаунта',
     instructions_header: 'ИНСТРУКЦИЯ И ТРЕБОВАНИЯ',
     instructions_list: JSON.stringify([
-      'Введите ваш ключ CDK в поле активации и нажмите «Проверить».',
+      'Введите ваш ключ Verif в поле активации.',
       'Укажите Email и Пароль. Код с почты можно ввести позже, когда оператор начнёт вход.',
-      'Нажмите кнопку «НАЧАТЬ АКТИВАЦИЮ». Заявка передаётся оператору (ожидание 5–20 минут).',
+      'Нажмите кнопку «Отправить на верификацию». Заявка передаётся оператору (ожидание 5–20 минут).',
       'Как только оператор запросит или проверит код, верификация будет завершена.',
       'Статус обновится на «Верификация прошла успешно». История отображается справа.'
     ]),
-    banner_alert: 'Инструкция всегда видна — прочитайте перед активацией',
-    warning_text: 'Обратите внимание: каждый CDK-код может быть активирован строго один раз. В случае ошибки проверьте правильность ввода символов.',
+    banner_alert: 'Инструкция всегда видна — прочитайте перед верификацией',
+    warning_text: 'Обратите внимание: каждый ключ Verif может быть использован строго один раз. В случае ошибки проверьте правильность ввода символов.',
     support_link: 'https://t.me/support',
     docs_link: 'https://docs.anthropic.com',
     admin_password_hash: crypto.createHash('sha256').update('admin123').digest('hex'),
@@ -115,7 +115,7 @@ function initDefaultSettings() {
     cdk_price: '$25',
     buy_cdk_link: 'https://t.me/support',
     custom_form_fields: JSON.stringify([
-      { id: 'field_0', label: 'Контактный Email', placeholder: 'foryafrom@gmail.com', required: true },
+      { id: 'field_0', label: 'Контактный Email', placeholder: 'client@gmail.com', required: true },
       { id: 'field_1', label: 'Пароль', placeholder: 'Введите пароль от аккаунта...', required: true },
       { id: 'field_2', label: 'Код с почты', placeholder: 'Если ещё не пришёл — оставьте пустым (можно ввести позже)', required: false }
     ]),
@@ -129,7 +129,76 @@ function initDefaultSettings() {
       right_column: true,
       show_plan_badge: false
     }),
-    custom_blocks: JSON.stringify([])
+    custom_blocks: JSON.stringify([]),
+    ui_config: JSON.stringify({
+      brand_name: 'Claude Verif',
+      header_badge: 'Верификация активна',
+      accent_color: '#5730ad',
+      hero_title: 'Верификация\nключей Verif',
+      hero_subtitle: 'Активируйте ключ Verif, отправьте данные на верификацию или проверьте статус ключей.',
+      guide_btn_text: 'Как это работает',
+      signal_idle_text: 'Ожидает заявку',
+      tab_single_label: 'Один ключ',
+      tab_batch_label: 'Пакетный режим',
+      tab_check_label: 'Проверка',
+      single_title: 'Пройти верификацию',
+      single_subtitle: 'Укажите ключ Verif и данные для верификации. Код с почты можно ввести позже.',
+      step1_label: 'Заявка',
+      step2_label: 'Обработка и код',
+      step3_label: 'Готово',
+      key_label: 'Ключ Verif',
+      key_placeholder: 'VERIF-XXXX-XXXX',
+      email_label: 'Электронная почта',
+      email_placeholder: 'client@example.com',
+      password_label: 'Пароль от аккаунта',
+      password_placeholder: 'Пароль от аккаунта',
+      form_hint: 'Укажите контактную почту и пароль аккаунта для проведения верификации оператором.',
+      submit_btn_text: 'Отправить на верификацию',
+      pending_title: 'Заявка на верификацию в обработке',
+      wait_banner_text: '⏳ Заявка принята в работу: подтверждение оператором занимает от 5 до 20 минут. Если потребуется код подтверждения — введите его в поле ниже.',
+      code_label: 'Код из письма (если поступил)',
+      code_placeholder: 'Код с почты',
+      code_btn_text: 'Отправить код',
+      complete_title: 'Верификация пройдена успешно',
+      complete_subtitle: 'Ключ Verif подтверждён оператором и активирован в системе.',
+      batch_title: 'Пакетный режим Verif',
+      batch_subtitle: 'Вставьте ключи Verif списком (по одному в строке) для пакетной проверки.',
+      batch_btn_text: 'Проверить список',
+      check_title: 'Проверить статус Verif',
+      check_subtitle: 'Посмотрите, доступен ли ключ Verif, находится в обработке, активирован или заблокирован.',
+      check_btn_text: 'Проверить статус',
+      history_title: 'История верификаций',
+      history_subtitle: 'Отслеживание ваших заявок',
+      help_card_title: 'Первый раз здесь?',
+      help_card_subtitle: 'Инструкция по верификации',
+      guide_title: 'Как пройти верификацию',
+      guide_step1_title: 'Отправьте заявку',
+      guide_step1_text: 'Укажите ваш ключ Verif, почту и пароль от аккаунта для входа.',
+      guide_step2_title: 'Ожидайте подтверждения',
+      guide_step2_text: 'Оператор обрабатывает заявку (5–20 минут). Если на почту поступит код, введите его в форме.',
+      guide_step3_title: 'Получите результат',
+      guide_step3_text: 'После проверки статус ключа Verif в истории сменится на «Активирован».',
+      footer_left: 'Claude Verif',
+      footer_right: 'Официальная платформа верификации Verif',
+      default_key_prefix: 'VERIF-',
+      blocks: {
+        show_header_badge: true,
+        show_nav_docs: true,
+        show_nav_admin: true,
+        show_hero: true,
+        show_signal: true,
+        show_guide_link: true,
+        show_stepper: true,
+        show_password_field: true,
+        show_example_btn: true,
+        show_tab_batch: true,
+        show_tab_check: true,
+        show_history: true,
+        show_help_card: true,
+        show_footer: true
+      },
+      custom_blocks: []
+    })
   };
 
   const getStmt = db.prepare('SELECT value FROM site_settings WHERE key = ?');
@@ -138,17 +207,6 @@ function initDefaultSettings() {
   for (const [k, v] of Object.entries(defaults)) {
     setStmt.run(k, v);
   }
-
-  // Force update wait time and instructions to 5–20 минут and plan to Верификация
-  try {
-    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'processing_wait_time'").run('5–20 минут');
-    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'default_plan_name'").run('Верификация');
-    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'instructions_list'").run(defaults.instructions_list);
-    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'page_subheading'").run(defaults.page_subheading);
-    db.prepare("UPDATE site_settings SET value = ? WHERE key = 'custom_form_fields'").run(defaults.custom_form_fields);
-    db.prepare("UPDATE tasks SET plan_name = 'Верификация'").run();
-    db.prepare("UPDATE cdk_keys SET plan_name = 'Верификация'").run();
-  } catch(e) {}
 
   // Create demo tasks and CDK keys if empty
   const countKeys = db.prepare('SELECT COUNT(*) as cnt FROM cdk_keys').get();

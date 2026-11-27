@@ -4,18 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f4fa">
-  <title>Управление | Claude Gateway</title>
+  <title>Управление | Claude Verif</title>
   <link rel="stylesheet" href="assets/design.css">
   <link rel="stylesheet" href="assets/console.css">
   <script defer src="assets/common.js"></script>
   <script defer src="assets/admin.js"></script>
+  <script defer src="assets/site-editor.js"></script>
+  <style>
+    .editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .editor-section { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; background: var(--surface); }
+    .editor-section h3 { font-size: 16px; font-weight: 660; margin-bottom: 4px; }
+    .editor-section > p { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+    .editor-field { display: flex; flex-direction: column; gap: 5px; }
+    .editor-field label { font-size: 12px; font-weight: 620; color: var(--muted); }
+    .editor-field input[type="text"], .editor-field input[type="url"], .editor-field input[type="password"], .editor-field textarea, .editor-field select {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; background: #fbf9fe; color: var(--ink);
+    }
+    .toggle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+    .toggle-item { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fbf9fe; font-size: 13px; cursor: pointer; }
+    .toggle-item input { width: 16px; height: 16px; accent-color: var(--action); }
+    .custom-block-item { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fbf9fe; display: grid; gap: 8px; }
+    @media (max-width: 720px) { .editor-grid { grid-template-columns: 1fr; } }
+  </style>
 </head>
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <a class="brand" href="index.html" aria-label="Claude Gateway"><span class="brand-mark" aria-hidden="true"><i></i></span><span>Claude Gateway</span></a>
+      <a class="brand" href="index.html" aria-label="Claude Verif"><span class="brand-mark" aria-hidden="true"><i></i></span><span id="admin-brand-name">Claude Verif</span></a>
       <nav class="topnav" aria-label="Разделы">
-        <a href="index.html">Активация</a>
+        <a href="index.html">Верификация</a>
         <a href="api.html">Документация</a>
         <a href="admin.html" aria-current="page">Управление</a>
       </nav>
@@ -28,16 +45,17 @@
 
   <main class="shell console">
     <div class="section-intro">
-      <h1>Панель управления</h1>
-      <p>Очередь верификации, подтверждение заявок клиентов и база ключей CDK.</p>
+      <h1>Панель управления Verif</h1>
+      <p>Очередь верификации, ключи Verif и полный конструктор блоков сайта.</p>
     </div>
 
     <div class="console-layout">
       <div class="console-nav" role="tablist" aria-label="Подразделы панели" data-tabs>
         <button id="tab-overview" role="tab" type="button" aria-selected="true" aria-controls="overview"><span aria-hidden="true" class="nav-glyph">⊞</span> Обзор</button>
         <button id="tab-operations" role="tab" type="button" aria-selected="false" aria-controls="operations" tabindex="-1"><span aria-hidden="true" class="i i-clock"></span> Операции</button>
-        <button id="tab-vault" role="tab" type="button" aria-selected="false" aria-controls="vault" tabindex="-1"><span aria-hidden="true" class="i i-key"></span> Ключи CDK</button>
+        <button id="tab-vault" role="tab" type="button" aria-selected="false" aria-controls="vault" tabindex="-1"><span aria-hidden="true" class="i i-key"></span> Ключи Verif</button>
         <button id="tab-generate" role="tab" type="button" aria-selected="false" aria-controls="generate" tabindex="-1"><span aria-hidden="true" class="nav-glyph">＋</span> Генератор</button>
+        <button id="tab-editor" role="tab" type="button" aria-selected="false" aria-controls="editor" tabindex="-1"><span aria-hidden="true" class="nav-glyph">⚙</span> Редактор сайта</button>
       </div>
 
       <!-- Tab 1: OVERVIEW -->
@@ -49,7 +67,7 @@
             <small>Всего подтверждено в системе</small>
           </div>
           <div class="metric">
-            <span>Доступные ключи</span>
+            <span>Доступные ключи Verif</span>
             <strong id="ready-total">0</strong>
             <small>Готовы к использованию</small>
           </div>
@@ -62,7 +80,7 @@
 
         <div class="surface chart-surface">
           <div class="split-header">
-            <div><h2>Динамика операций</h2><p>Количество операций за последние дни</p></div>
+            <div><h2>Динамика верификаций</h2><p>Количество операций за последние дни</p></div>
             <div class="segmented" aria-label="Период" role="group">
               <button type="button" data-range="7" aria-pressed="true">7 дней</button>
               <button type="button" data-range="14" aria-pressed="false">14 дней</button>
@@ -81,7 +99,7 @@
               <thead>
                 <tr>
                   <th scope="col">Заявка</th>
-                  <th scope="col">Ключ CDK</th>
+                  <th scope="col">Ключ Verif</th>
                   <th scope="col">Клиент / Данные</th>
                   <th scope="col">Тариф</th>
                   <th scope="col">Статус</th>
@@ -97,11 +115,11 @@
       <section class="admin-panel" id="operations" role="tabpanel" aria-labelledby="tab-operations" hidden>
         <div class="surface table-surface">
           <div class="split-header">
-            <div><h2>Журнал заявок и верификации</h2><p>Подтверждение активаций, запрос кода из письма и отклонение заявок.</p></div>
+            <div><h2>Журнал заявок и верификации</h2><p>Подтверждение верификации, запрос кода из письма и отклонение заявок.</p></div>
             <button class="text-button" type="button" id="btn-refresh-operations">🔄 Обновить список</button>
           </div>
           <div class="table-tools">
-            <input class="table-filter" id="operation-search" type="search" aria-label="Поиск операции" placeholder="Номер заявки, CDK или email">
+            <input class="table-filter" id="operation-search" type="search" aria-label="Поиск операции" placeholder="Номер заявки, Verif или email">
             <select class="select-filter" id="operation-status" aria-label="Статус операции">
               <option value="">Все статусы</option>
               <option value="PROCESSING">В обработке</option>
@@ -114,7 +132,7 @@
               <thead>
                 <tr>
                   <th scope="col">№ Заявки</th>
-                  <th scope="col">Ключ CDK</th>
+                  <th scope="col">Ключ Verif</th>
                   <th scope="col">Клиент / Данные</th>
                   <th scope="col">Тариф</th>
                   <th scope="col">Дата</th>
@@ -132,7 +150,7 @@
       <section class="admin-panel" id="vault" role="tabpanel" aria-labelledby="tab-vault" hidden>
         <div class="surface table-surface">
           <div class="split-header">
-            <div><h2>Ключи CDK</h2><p>База ключей: доступные, активированные и заблокированные.</p></div>
+            <div><h2>Ключи Verif</h2><p>База ключей: доступные, использованные и заблокированные.</p></div>
             <button class="button primary" type="button" id="show-generator">Создать ключи <span aria-hidden="true">＋</span></button>
           </div>
           <div class="table-tools">
@@ -148,7 +166,7 @@
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Ключ CDK</th>
+                  <th scope="col">Ключ Verif</th>
                   <th scope="col">Тариф</th>
                   <th scope="col">Создан</th>
                   <th scope="col">Использовано</th>
@@ -166,8 +184,8 @@
       <section class="admin-panel" id="generate" role="tabpanel" aria-labelledby="tab-generate" hidden>
         <div class="surface generator-surface">
           <div class="panel-heading">
-            <h2>Генератор ключей CDK</h2>
-            <p>Выпуск новых ключей CDK с автоматическим тарифом «Верификация».</p>
+            <h2>Генератор ключей Verif</h2>
+            <p>Выпуск новых ключей Verif с автоматическим тарифом «Верификация».</p>
           </div>
           <form id="generate-form" style="max-width: 440px;">
             <div style="margin-bottom: 14px;">
@@ -176,7 +194,7 @@
             </div>
             <div style="margin-bottom: 14px;">
               <label class="field-label" for="key-prefix">Префикс ключа</label>
-              <input class="field-input" id="key-prefix" type="text" value="CLAUDE-" style="width: 100%; font-family: var(--mono);" required>
+              <input class="field-input" id="key-prefix" type="text" value="VERIF-" style="width: 100%; font-family: var(--mono);" required>
             </div>
             <div style="margin-bottom: 18px;">
               <label class="field-label" for="key-plan">Тариф</label>
@@ -189,10 +207,168 @@
           <div class="feedback" id="generator-result" role="status" style="margin-top: 18px;" hidden></div>
         </div>
       </section>
+
+      <!-- Tab 5: FULL SITE & BLOCK EDITOR -->
+      <section class="admin-panel" id="editor" role="tabpanel" aria-labelledby="tab-editor" hidden>
+        <div class="surface" style="padding: 22px;">
+          <div class="split-header" style="margin-bottom: 18px;">
+            <div>
+              <h2>Редактор сайта и блоков</h2>
+              <p>Меняйте любые тексты, цвета, включайте/выключайте блоки и добавляйте свои под себя или под других партнёров.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="text-button" id="btn-export-cfg">📤 Экспорт JSON</button>
+              <button type="button" class="text-button" id="btn-import-cfg">📥 Импорт JSON</button>
+              <button type="button" class="text-button" id="btn-reset-cfg" style="color: var(--bad);">↺ Сброс</button>
+              <button type="button" class="button primary" id="btn-save-cfg-top">💾 Сохранить</button>
+            </div>
+          </div>
+
+          <div class="feedback" id="editor-feedback" role="status" hidden style="margin-bottom: 16px;"></div>
+
+          <form id="site-editor-form">
+            <!-- 1. Brand & Theme -->
+            <div class="editor-section">
+              <h3>🎨 Бренд, шапка и цветовая тема</h3>
+              <p>Основные настройки внешнего вида сайта и префикса ключей.</p>
+              <div class="editor-grid">
+                <div class="editor-field"><label for="ed-brand-name">Название бренда в шапке</label><input type="text" id="ed-brand-name"></div>
+                <div class="editor-field"><label for="ed-header-badge">Текст бейджа в шапке</label><input type="text" id="ed-header-badge"></div>
+                <div class="editor-field">
+                  <label for="ed-accent-color">Основной акцентный цвет (кнопки, ссылки)</label>
+                  <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="color" id="ed-accent-picker" value="#5730ad" style="width: 44px; height: 38px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer;">
+                    <input type="text" id="ed-accent-color" value="#5730ad" style="font-family: var(--mono);">
+                  </div>
+                </div>
+                <div class="editor-field"><label for="ed-default-prefix">Префикс ключей по умолчанию</label><input type="text" id="ed-default-prefix" style="font-family: var(--mono);"></div>
+              </div>
+            </div>
+
+            <!-- 2. Block Visibility Toggles -->
+            <div class="editor-section">
+              <h3>👁️ Видимость блоков на сайте</h3>
+              <p>Отключайте или включайте любые секции и элементы интерфейса.</p>
+              <div class="toggle-grid">
+                <label class="toggle-item"><input type="checkbox" id="tg-show_header_badge"> Бейдж статуса в шапке</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_nav_docs"> Ссылка «Документация»</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_nav_admin"> Ссылка «Управление»</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_hero"> Верхний блок (Hero)</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_signal"> 3D-анимация орбиты</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_guide_link"> Кнопка «Как это работает»</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_stepper"> Пошаговая шкала (1-2-3)</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_password_field"> Поле «Пароль от аккаунта»</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_example_btn"> Кнопка «Подставить пример»</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_tab_batch"> Вкладка «Пакетный режим»</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_tab_check"> Вкладка «Проверка»</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_history"> Блок «История верификаций»</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_help_card"> Карточка «Первый раз здесь?»</label>
+                <label class="toggle-item"><input type="checkbox" id="tg-show_footer"> Подвал сайта (Футер)</label>
+              </div>
+            </div>
+
+            <!-- 3. Hero Section -->
+            <div class="editor-section">
+              <h3>⚡ Главный экран (Hero)</h3>
+              <p>Крупный заголовок, описание и подпись 3D-виджета.</p>
+              <div class="editor-grid">
+                <div class="editor-field"><label for="ed-hero-title">Заголовок (перенос строки = новая строка)</label><textarea id="ed-hero-title" rows="2"></textarea></div>
+                <div class="editor-field"><label for="ed-hero-subtitle">Подзаголовок</label><textarea id="ed-hero-subtitle" rows="2"></textarea></div>
+                <div class="editor-field"><label for="ed-guide-btn-text">Текст кнопки инструкции</label><input type="text" id="ed-guide-btn-text"></div>
+                <div class="editor-field"><label for="ed-signal-idle">Текст статуса на 3D-виджете</label><input type="text" id="ed-signal-idle"></div>
+              </div>
+            </div>
+
+            <!-- 4. Tabs & Form Labels -->
+            <div class="editor-section">
+              <h3>📝 Тексты формы верификации и вкладок</h3>
+              <p>Полная настройка всех подписей, полей и кнопок в основной форме.</p>
+              <div class="editor-grid">
+                <div class="editor-field"><label for="ed-tab-single">Название вкладки 1</label><input type="text" id="ed-tab-single"></div>
+                <div class="editor-field"><label for="ed-tab-batch">Название вкладки 2</label><input type="text" id="ed-tab-batch"></div>
+                <div class="editor-field"><label for="ed-tab-check">Название вкладки 3</label><input type="text" id="ed-tab-check"></div>
+                <div class="editor-field"><label for="ed-single-title">Заголовок формы</label><input type="text" id="ed-single-title"></div>
+                <div class="editor-field" style="grid-column: 1 / -1;"><label for="ed-single-subtitle">Описание под заголовком формы</label><input type="text" id="ed-single-subtitle"></div>
+                <div class="editor-field"><label for="ed-key-label">Подпись поля ключа</label><input type="text" id="ed-key-label"></div>
+                <div class="editor-field"><label for="ed-key-placeholder">Подсказка (placeholder) ключа</label><input type="text" id="ed-key-placeholder"></div>
+                <div class="editor-field"><label for="ed-email-label">Подпись поля почты</label><input type="text" id="ed-email-label"></div>
+                <div class="editor-field"><label for="ed-email-placeholder">Подсказка почты</label><input type="text" id="ed-email-placeholder"></div>
+                <div class="editor-field"><label for="ed-password-label">Подпись поля пароля</label><input type="text" id="ed-password-label"></div>
+                <div class="editor-field"><label for="ed-password-placeholder">Подсказка пароля</label><input type="text" id="ed-password-placeholder"></div>
+                <div class="editor-field" style="grid-column: 1 / -1;"><label for="ed-form-hint">Подсказка под формой</label><input type="text" id="ed-form-hint"></div>
+                <div class="editor-field"><label for="ed-submit-btn">Текст главной кнопки отправки</label><input type="text" id="ed-submit-btn"></div>
+                <div class="editor-field"><label for="ed-pending-title">Заголовок ожидания (Шаг 2)</label><input type="text" id="ed-pending-title"></div>
+                <div class="editor-field" style="grid-column: 1 / -1;"><label for="ed-wait-banner">Зелёная плашка ожидания (время обработки)</label><textarea id="ed-wait-banner" rows="2"></textarea></div>
+                <div class="editor-field"><label for="ed-complete-title">Заголовок успеха (Шаг 3)</label><input type="text" id="ed-complete-title"></div>
+                <div class="editor-field"><label for="ed-complete-subtitle">Описание успеха (Шаг 3)</label><input type="text" id="ed-complete-subtitle"></div>
+              </div>
+            </div>
+
+            <!-- 5. Batch, Check, Sidebar & Footer -->
+            <div class="editor-section">
+              <h3>📌 Пакетный режим, проверка, боковая панель и футер</h3>
+              <p>Тексты остальных вкладок, блока истории, инструкции и подвала.</p>
+              <div class="editor-grid">
+                <div class="editor-field"><label for="ed-batch-title">Заголовок «Пакетный режим»</label><input type="text" id="ed-batch-title"></div>
+                <div class="editor-field"><label for="ed-batch-subtitle">Описание «Пакетный режим»</label><input type="text" id="ed-batch-subtitle"></div>
+                <div class="editor-field"><label for="ed-check-title">Заголовок «Проверка»</label><input type="text" id="ed-check-title"></div>
+                <div class="editor-field"><label for="ed-check-subtitle">Описание «Проверка»</label><input type="text" id="ed-check-subtitle"></div>
+                <div class="editor-field"><label for="ed-history-title">Заголовок «История»</label><input type="text" id="ed-history-title"></div>
+                <div class="editor-field"><label for="ed-history-subtitle">Подзаголовок «История»</label><input type="text" id="ed-history-subtitle"></div>
+                <div class="editor-field"><label for="ed-help-title">Заголовок карточки помощи</label><input type="text" id="ed-help-title"></div>
+                <div class="editor-field"><label for="ed-help-subtitle">Подзаголовок карточки помощи</label><input type="text" id="ed-help-subtitle"></div>
+                <div class="editor-field"><label for="ed-footer-left">Футер (слева)</label><input type="text" id="ed-footer-left"></div>
+                <div class="editor-field"><label for="ed-footer-right">Футер (справа)</label><input type="text" id="ed-footer-right"></div>
+              </div>
+            </div>
+
+            <!-- 6. Guide Modal Steps -->
+            <div class="editor-section">
+              <h3>📖 Инструкция («Как это работает»)</h3>
+              <p>Шаги во всплывающем окне инструкции.</p>
+              <div class="editor-grid">
+                <div class="editor-field" style="grid-column: 1 / -1;"><label for="ed-guide-title">Заголовок окна инструкции</label><input type="text" id="ed-guide-title"></div>
+                <div class="editor-field"><label for="ed-g1-t">Шаг 1 — заголовок</label><input type="text" id="ed-g1-t"></div>
+                <div class="editor-field"><label for="ed-g1-p">Шаг 1 — текст</label><input type="text" id="ed-g1-p"></div>
+                <div class="editor-field"><label for="ed-g2-t">Шаг 2 — заголовок</label><input type="text" id="ed-g2-t"></div>
+                <div class="editor-field"><label for="ed-g2-p">Шаг 2 — текст</label><input type="text" id="ed-g2-p"></div>
+                <div class="editor-field"><label for="ed-g3-t">Шаг 3 — заголовок</label><input type="text" id="ed-g3-t"></div>
+                <div class="editor-field"><label for="ed-g3-p">Шаг 3 — текст</label><input type="text" id="ed-g3-p"></div>
+              </div>
+            </div>
+
+            <!-- 7. Custom Blocks Builder -->
+            <div class="editor-section">
+              <div class="split-header" style="margin-bottom: 10px;">
+                <div>
+                  <h3>🧱 Свои дополнительные блоки</h3>
+                  <p>Добавляйте любые объявления, контакты Telegram, ссылки на поддержку или правила в нужное место сайта.</p>
+                </div>
+                <button type="button" class="button primary" id="btn-add-custom-block" style="padding: 6px 14px; font-size: 12px; min-height: 36px;">＋ Добавить блок</button>
+              </div>
+              <div id="custom-blocks-editor-list" style="display: grid; gap: 12px;"></div>
+            </div>
+
+            <!-- 8. Security / Admin Password -->
+            <div class="editor-section">
+              <h3>🔐 Безопасность</h3>
+              <p>Смена пароля входа в админ-панель (оставьте пустым, чтобы не менять).</p>
+              <div class="editor-grid">
+                <div class="editor-field"><label for="ed-new-password">Новый пароль администратора (мин. 4 символа)</label><input type="password" id="ed-new-password" placeholder="Новый пароль"></div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="button primary" id="btn-save-cfg-bottom"><span>💾 Сохранить все настройки сайта</span></button>
+              <a href="index.html" target="_blank" class="text-button">Открыть сайт для проверки ↗</a>
+            </div>
+          </form>
+        </div>
+      </section>
     </div>
   </main>
 
-  <footer class="shell footer"><span>Claude Gateway</span><span>Панель управления оператора</span></footer>
+  <footer class="shell footer"><span>Claude Verif</span><span>Панель управления оператора</span></footer>
 
   <!-- Admin Login Modal -->
   <dialog id="login-dialog" aria-labelledby="login-title">
