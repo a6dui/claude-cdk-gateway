@@ -593,6 +593,7 @@
     const form = byId(mode + '-form');
     if (!control || !form) return;
     const button = form.querySelector('[type="submit"]');
+    const accountsEl = mode === 'batch' ? byId('batch-accounts') : null;
 
     control.addEventListener('input', () => {
       const count = readKeys(control).length;
@@ -601,6 +602,14 @@
       control.removeAttribute('aria-invalid');
       showFeedback(mode, '', '');
     });
+
+    if (accountsEl) {
+      accountsEl.addEventListener('input', () => {
+        const lines = accountsEl.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const c = byId('batch-acc-counter');
+        if (c) c.textContent = lines.length + ' / 200';
+      });
+    }
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -615,13 +624,17 @@
 
       button.disabled = true;
       button.classList.add('is-loading');
-      setSignal('busy', mode === 'batch' ? 'Пакетная проверка…' : 'Проверка статуса…');
+      setSignal('busy', mode === 'batch' ? 'Отправка пакета…' : 'Проверка статуса…');
 
       try {
-        const res = await fetch('/api/cdk/batch-verify', {
+        const endpoint = mode === 'batch' ? '/api/cdk/batch-activate' : '/api/cdk/batch-verify';
+        const tags = accountsEl ? accountsEl.value.split(/\r?\n/).map(l => l.trim()) : [];
+        const payload = mode === 'batch' ? { cdks: keys, tags } : { cdks: keys };
+
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ cdks: keys })
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
         button.disabled = false;
@@ -629,6 +642,17 @@
 
         if (data.success && Array.isArray(data.results)) {
           const rows = data.results.map(r => {
+            if (mode === 'batch') {
+              if (r.success) {
+                if (r.status === 'PROCESSING') {
+                  updateHistoryItem(r.cdk, 'Пакетная заявка', 'В обработке', 'pending');
+                  return [r.cdk, 'pending', r.already_processing ? 'Уже в обработке' : 'Отправлено оператору'];
+                }
+                updateHistoryItem(r.cdk, 'Пакетная верификация', 'Активирован', 'success');
+                return [r.cdk, 'activated', 'Активирован'];
+              }
+              return [r.cdk, 'error', r.error || 'Ошибка'];
+            }
             let tone = 'unknown';
             let label = r.reason || 'Не найден';
             if (r.status === 'ACTIVE' || (r.valid && !r.status)) {
@@ -649,8 +673,8 @@
           showFeedback(mode, '', '', rows);
           setSignal('idle', 'Результаты готовы');
         } else {
-          showFeedback(mode, data.error || 'Ошибка проверки ключей', 'error');
-          setSignal('error', 'Ошибка проверки');
+          showFeedback(mode, data.error || 'Ошибка обработки ключей', 'error');
+          setSignal('error', 'Ошибка');
         }
       } catch {
         button.disabled = false;

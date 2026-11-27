@@ -124,13 +124,21 @@
         </div>
 
         <div class="panel" id="batch" role="tabpanel" aria-labelledby="tab-batch" hidden>
-          <div class="panel-heading"><h2 id="cfg-batch-title">Пакетный режим Verif</h2><p id="cfg-batch-subtitle">Вставьте ключи Verif списком (по одному в строке) для пакетной проверки.</p></div>
+          <div class="panel-heading"><h2 id="cfg-batch-title">Пакетный режим Verif</h2><p id="cfg-batch-subtitle">Вставьте ключи Verif и аккаунты в одинаковом порядке строк для массовой отправки на верификацию.</p></div>
           <form id="batch-form" novalidate>
-            <div class="label-row"><label class="field-label" for="batch-keys">Один ключ Verif на строку</label><span class="mono counter" id="batch-counter">0 / 200</span></div>
-            <textarea id="batch-keys" rows="6" placeholder="VERIF-XXXX-XXXX" autocomplete="off" spellcheck="false" aria-describedby="batch-result"></textarea>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px;">
+              <div>
+                <div class="label-row"><label class="field-label" for="batch-keys">Ключи Verif (1 на строку)</label><span class="mono counter" id="batch-counter">0 / 200</span></div>
+                <textarea id="batch-keys" rows="6" placeholder="VERIF-XXXX-XXXX" autocomplete="off" spellcheck="false" aria-describedby="batch-result"></textarea>
+              </div>
+              <div>
+                <div class="label-row"><label class="field-label" for="batch-accounts">Аккаунты (email | пароль)</label><span class="mono counter" id="batch-acc-counter">0 / 200</span></div>
+                <textarea id="batch-accounts" rows="6" placeholder="client@gmail.com | pass123" autocomplete="off" spellcheck="false"></textarea>
+              </div>
+            </div>
             <div class="feedback" id="batch-result" role="status" hidden></div>
             <div class="form-actions">
-              <button type="submit" class="button primary"><span id="cfg-batch-btn">Проверить список</span><span class="cta-arrow" aria-hidden="true">→</span></button>
+              <button type="submit" class="button primary"><span id="cfg-batch-btn">Отправить пакет</span><span class="cta-arrow" aria-hidden="true">→</span></button>
               <button class="text-button" id="btn-example-batch" type="button" data-example="batch-keys">Подставить пример</button>
             </div>
           </form>

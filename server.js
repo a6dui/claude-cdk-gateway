@@ -475,6 +475,22 @@ app.post('/api/cdk/batch-activate', (req, res) => {
         continue;
       }
 
+      const pendingTask = db.prepare("SELECT * FROM tasks WHERE cdk_key = ? AND status = 'PROCESSING' LIMIT 1").get(code);
+      if (pendingTask) {
+        results.push({ cdk: code, success: true, status: 'PROCESSING', already_processing: true, plan: 'Верификация' });
+        continue;
+      }
+
+      const isManual = getSetting('manual_activation_mode') !== 'false';
+      if (isManual) {
+        db.prepare(`
+          INSERT INTO tasks (task_number, cdk_key, account_tag, plan_name, status, message, api_key, created_at, code_from_email, code_requested)
+          VALUES (?, ?, ?, 'Верификация', 'PROCESSING', 'Пакетная заявка принята. Ожидает подтверждения оператором.', NULL, ?, NULL, 0)
+        `).run(taskNumber, code, tag, now);
+        results.push({ cdk: code, success: true, status: 'PROCESSING', task_number: taskNumber, plan: 'Верификация' });
+        continue;
+      }
+
       const newApiKey = generateApiKey(apiPrefix);
       const newUsedCount = row.used_count + 1;
       const newStatus = newUsedCount >= row.max_uses ? 'REDEEMED' : 'ACTIVE';
@@ -488,9 +504,9 @@ app.post('/api/cdk/batch-activate', (req, res) => {
       db.prepare(`
         INSERT INTO tasks (task_number, cdk_key, account_tag, plan_name, status, message, api_key, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(taskNumber, code, tag, row.plan_name, 'SUCCESS', 'Пакетная активация завершена', newApiKey, now);
+      `).run(taskNumber, code, tag, 'Верификация', 'SUCCESS', 'Пакетная верификация завершена', newApiKey, now);
 
-      results.push({ cdk: code, success: true, plan: row.plan_name });
+      results.push({ cdk: code, success: true, status: 'SUCCESS', plan: 'Верификация' });
     }
 
     res.json({ success: true, results });
