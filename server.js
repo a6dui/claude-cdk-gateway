@@ -1372,18 +1372,25 @@ app.post('/api/admin/tasks/:id/reject', requireTab('tab-tasks'), (req, res) => {
   }
 });
 
-// Admin Request Code from Customer
+// Admin Request Code from Customer (supports initial & repeat request)
 app.post('/api/admin/tasks/:id/request-code', requireTab('tab-tasks'), (req, res) => {
   try {
     const { id } = req.params;
+    const { repeat = false, note = '' } = req.body || {};
     const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
     if (!task) {
       return res.status(404).json({ success: false, error: 'Задача не найдена' });
     }
 
-    db.prepare("UPDATE tasks SET code_requested = 1, message = 'Оператор запросил код с почты. Пожалуйста, введите код.' WHERE id = ?").run(id);
+    const msg = note && String(note).trim()
+      ? String(note).trim()
+      : (repeat || task.code_from_email
+        ? 'Поставщик повторно запросил новый код с почты. Пожалуйста, введите актуальный код.'
+        : 'Поставщик запросил код с почты. Пожалуйста, введите код.');
 
-    res.json({ success: true, message: 'Запрос кода отправлен покупателю' });
+    db.prepare('UPDATE tasks SET code_requested = 1, message = ? WHERE id = ?').run(msg, id);
+
+    res.json({ success: true, message: 'Запрос кода отправлен клиенту' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

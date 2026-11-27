@@ -1,8 +1,30 @@
 (() => {
   const byId = id => document.getElementById(id);
   let adminToken = sessionStorage.getItem('adminToken') || '';
+  let currentUser = null;
   let cachedTasks = [];
   let cachedKeys = [];
+  let autoRefreshEnabled = true;
+  let soundEnabled = true;
+  let autoRefreshTimer = null;
+  let lastTaskSignature = '';
+
+  function playAlertBeep() {
+    if (!soundEnabled) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } catch {}
+  }
 
   const loginDialog = byId('login-dialog');
   const loginForm = byId('login-form');
@@ -44,9 +66,10 @@
   }
   window.adminAuthFetch = authFetch;
 
-  // Login handler
+  // Login handler (supports Super Admin and Suppliers/Operators)
   loginForm?.addEventListener('submit', async event => {
     event.preventDefault();
+    const username = (byId('admin-username-input')?.value || '').trim();
     const password = byId('admin-password-input').value.trim();
     if (!password) return;
 
@@ -57,7 +80,7 @@
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password })
+        body: JSON.stringify({ username, password })
       });
       const data = await res.json();
       btn.disabled = false;
@@ -66,9 +89,9 @@
         adminToken = data.token;
         sessionStorage.setItem('adminToken', adminToken);
         hideLogin();
-        loadAllData();
+        await initSession();
       } else {
-        loginResult.textContent = data.error || 'Неверный пароль администратора';
+        loginResult.textContent = data.error || 'Неверный логин или пароль';
         loginResult.dataset.tone = 'error';
         loginResult.hidden = false;
       }
@@ -82,10 +105,60 @@
 
   logoutBtn?.addEventListener('click', () => {
     adminToken = '';
+    currentUser = null;
+    if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
     sessionStorage.removeItem('adminToken');
     logoutBtn.style.display = 'none';
     showLogin();
   });
+
+  function applyRoleAccess(user) {
+    currentUser = user;
+    const isOperator = user.role === 'operator';
+    const badge = byId('admin-user-badge');
+    if (badge) {
+      badge.innerHTML = isOperator
+        ? `<i></i>Поставщик: ${user.username}`
+        : `<i></i>Админ`;
+    }
+
+    const adminOnlyTabs = ['tab-overview', 'tab-vault', 'tab-generate', 'tab-operators', 'tab-editor'];
+    adminOnlyTabs.forEach(id => {
+      const btn = byId(id);
+      if (btn) btn.style.display = isOperator ? 'none' : '';
+    });
+
+    const intro = document.querySelector('.section-intro');
+    if (intro && isOperator) {
+      intro.querySelector('h1').textContent = 'Операции поставщика';
+      intro.querySelector('p').textContent = 'Копируйте данные клиентов, запрашивайте коды с почты и подтверждайте верификации.';
+    }
+
+    if (isOperator) {
+      byId('tab-operations')?.click();
+    }
+  }
+
+  async function initSession() {
+    try {
+      const res = await authFetch('/api/admin/me');
+      const data = await res.json();
+      if (!data.success || !data.user) {
+        showLogin();
+        return;
+      }
+      applyRoleAccess(data.user);
+      await loadAllData();
+      startAutoRefresh();
+    } catch {}
+  }
+
+  function startAutoRefresh() {
+    if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+    autoRefreshTimer = setInterval(() => {
+      if (autoRefreshEnabled && adminToken) loadTasks(true);
+    }, 5000);
+  }
 
   // Table Cell Helper
   function cell(content, mono = false, style = '') {
@@ -118,19 +191,34 @@
   // Load All Data
   async function loadAllData() {
     try {
-      await Promise.all([loadTasks(), loadKeys()]);
+      if (currentUser && currentUser.role === 'operator') {
+        await loadTasks(false);
+        return;
+      }
+      await Promise.all([loadTasks(false), loadKeys(), loadOperators()]);
       updateMetricsAndChart();
       if (typeof window.loadSiteEditorConfig === 'function') window.loadSiteEditorConfig();
     } catch (e) {}
   }
 
-  async function loadTasks() {
+  async function loadTasks(isPoll = false) {
     try {
       const res = await authFetch('/api/admin/tasks?limit=200');
       const data = await res.json();
       const list = Array.isArray(data) ? data : (Array.isArray(data.tasks) ? data.tasks : []);
+
+      // Detect new pending task or fresh email code for sound alert
+      const sig = list
+        .filter(t => t.status === 'PROCESSING')
+        .map(t => `${t.id}:${t.code_from_email || ''}`)
+        .join('|');
+      if (isPoll && lastTaskSignature && sig && sig !== lastTaskSignature) {
+        playAlertBeep();
+      }
+      lastTaskSignature = sig;
+
       cachedTasks = list;
-      renderRecentOperations();
+      if (!currentUser || currentUser.role !== 'operator') renderRecentOperations();
       renderOperations();
     } catch (e) {}
   }
@@ -178,10 +266,50 @@
     renderTable(tbody, recent, makeRow, 5);
   }
 
-  // 2. Full Operations Table
+  function parseClientCredentials(task) {
+    const raw = task.account_tag || '';
+    let email = '';
+    let password = '';
+    const emailMatch = raw.match(/(?:Контактный\s*Email|Email|Почта)\s*:\s*([^,\n]+)/i) || raw.match(/([^\s,|]+@[^\s,|]+)/);
+    if (emailMatch) email = emailMatch[1].trim();
+    const passMatch = raw.match(/(?:Пароль|Password)\s*:\s*([^,\n]+)/i);
+    if (passMatch) password = passMatch[1].trim();
+    const code = task.code_from_email || (() => {
+      const cm = raw.match(/(?:Код\s*с\s*почты|Код|Code)\s*:\s*([^,\n]+)/i);
+      return cm ? cm[1].trim() : '';
+    })();
+    return { email, password, code, raw };
+  }
+
+  function makeMiniCopyBtn(label, valueToCopy, accent = false) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'text-button';
+    btn.style.cssText = accent
+      ? 'padding: 3px 8px; font-size: 11px; border-radius: 6px; background: var(--wash); color: var(--action); font-weight: 700;'
+      : 'padding: 3px 7px; font-size: 11px; border-radius: 6px; border: 1px solid var(--line); background: #fff;';
+    btn.textContent = label;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(valueToCopy);
+        const old = btn.textContent;
+        btn.textContent = '✓ Скопировано';
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      } catch {}
+    });
+    return btn;
+  }
+
+  // 2. Full Operations Table (Rich Operator Workspace)
   function renderOperations() {
     const tbody = byId('operation-rows');
     if (!tbody) return;
+
+    const pendingTotal = cachedTasks.filter(t => t.status === 'PROCESSING').length;
+    const withCodeTotal = cachedTasks.filter(t => t.status === 'PROCESSING' && t.code_from_email).length;
+    if (byId('cnt-op-pending')) byId('cnt-op-pending').textContent = pendingTotal;
+    if (byId('cnt-op-code')) byId('cnt-op-code').textContent = withCodeTotal;
+    if (byId('nav-pending-badge')) byId('nav-pending-badge').textContent = pendingTotal > 0 ? String(pendingTotal) : '';
 
     const query = (byId('operation-search')?.value || '').trim().toUpperCase();
     const filterStatus = byId('operation-status')?.value || '';
@@ -193,79 +321,85 @@
         (t.account_tag && t.account_tag.toUpperCase().includes(query)) ||
         (t.code_from_email && t.code_from_email.includes(query));
 
-      const matchStatus = !filterStatus || t.status === filterStatus;
+      const matchStatus = !filterStatus
+        || (filterStatus === 'WITH_CODE' ? (t.status === 'PROCESSING' && Boolean(t.code_from_email)) : t.status === filterStatus);
       return matchQuery && matchStatus;
     });
 
     const makeRow = task => {
       const pillTone = task.status === 'SUCCESS' ? 'success' : (task.status === 'PROCESSING' ? 'pending' : 'error');
       const pillLabel = task.status === 'SUCCESS' ? 'Активирован' : (task.status === 'PROCESSING' ? 'В обработке' : 'Ошибка');
+      const creds = parseClientCredentials(task);
 
-      // Client Data cell with formatting
       const dataDiv = document.createElement('div');
-      dataDiv.style.fontSize = '12px';
-      dataDiv.style.lineHeight = '1.4';
+      dataDiv.style.cssText = 'display: grid; gap: 6px; font-size: 12px; line-height: 1.4;';
 
-      let detailsText = task.account_tag || '';
-      dataDiv.textContent = detailsText;
+      if (creds.email || creds.password) {
+        if (creds.email) {
+          const line = document.createElement('div');
+          line.style.cssText = 'display:flex; align-items:center; gap:6px; flex-wrap:wrap;';
+          line.innerHTML = `<span style="color:var(--muted);">Почта:</span> <strong class="mono">${creds.email}</strong>`;
+          line.append(makeMiniCopyBtn('📋 Почта', creds.email));
+          dataDiv.append(line);
+        }
+        if (creds.password) {
+          const line = document.createElement('div');
+          line.style.cssText = 'display:flex; align-items:center; gap:6px; flex-wrap:wrap;';
+          line.innerHTML = `<span style="color:var(--muted);">Пароль:</span> <strong class="mono">${creds.password}</strong>`;
+          line.append(makeMiniCopyBtn('🔑 Пароль', creds.password));
+          dataDiv.append(line);
+        }
+      } else {
+        const rawLine = document.createElement('div');
+        rawLine.textContent = creds.raw || '—';
+        dataDiv.append(rawLine);
+      }
 
-      if (task.code_from_email) {
-        const codeBadge = document.createElement('div');
-        codeBadge.style.cssText = 'color: #9333ea; font-weight: 700; margin-top: 4px; font-family: monospace; font-size: 13px;';
-        codeBadge.textContent = `🔥 Код: ${task.code_from_email}`;
-        dataDiv.append(codeBadge);
+      if (creds.code) {
+        const codeLine = document.createElement('div');
+        codeLine.style.cssText = 'display:flex; align-items:center; gap:6px; flex-wrap:wrap;';
+        codeLine.append(makeMiniCopyBtn(`🔥 Код: ${creds.code} (копировать)`, creds.code, true));
+        if (task.code_requested) {
+          const reqSpan = document.createElement('span');
+          reqSpan.style.cssText = 'font-size:11px; color:var(--warn); font-weight:600;';
+          reqSpan.textContent = '⏳ ждём новый код';
+          codeLine.append(reqSpan);
+        }
+        dataDiv.append(codeLine);
       } else if (task.code_requested) {
         const reqBadge = document.createElement('div');
-        reqBadge.style.cssText = 'color: #d97706; font-size: 11px; margin-top: 2px;';
-        reqBadge.textContent = '⏳ Код запрошен';
+        reqBadge.style.cssText = 'color: var(--warn); font-size: 11.5px; font-weight: 600;';
+        reqBadge.textContent = '⏳ Код запрошен у клиента…';
         dataDiv.append(reqBadge);
       }
 
-      // Action cell
       const actionsDiv = document.createElement('div');
-      actionsDiv.style.display = 'flex';
-      actionsDiv.style.gap = '6px';
-      actionsDiv.style.flexWrap = 'wrap';
+      actionsDiv.style.cssText = 'display: flex; gap: 6px; flex-wrap: wrap; align-items: center;';
 
       if (task.status === 'PROCESSING') {
-        // Approve Button
         const btnApprove = document.createElement('button');
         btnApprove.className = 'button primary';
-        btnApprove.style.cssText = 'padding: 4px 9px; font-size: 11px; min-height: 28px; background: #16a34a;';
+        btnApprove.style.cssText = 'padding: 5px 10px; font-size: 11.5px; min-height: 30px; background: #16a34a;';
         btnApprove.textContent = '✓ Подтвердить';
         btnApprove.addEventListener('click', () => approveTask(task.id));
 
-        // Reject Button
+        const btnReqCode = document.createElement('button');
+        btnReqCode.className = 'button';
+        btnReqCode.style.cssText = 'padding: 5px 10px; font-size: 11.5px; min-height: 30px; border: 1px solid var(--action); color: var(--action); background: var(--wash);';
+        btnReqCode.textContent = (creds.code || task.code_requested) ? '🔁 Повторно запросить код' : '📨 Запросить код';
+        btnReqCode.addEventListener('click', () => requestCode(task.id, Boolean(creds.code || task.code_requested), btnReqCode));
+
         const btnReject = document.createElement('button');
         btnReject.className = 'button';
-        btnReject.style.cssText = 'padding: 4px 9px; font-size: 11px; min-height: 28px; background: #dc2626; color: #fff;';
+        btnReject.style.cssText = 'padding: 5px 10px; font-size: 11.5px; min-height: 30px; background: #dc2626; color: #fff;';
         btnReject.textContent = '✕ Отклонить';
         btnReject.addEventListener('click', () => rejectTask(task.id));
 
-        // Request Code Button
-        const btnReqCode = document.createElement('button');
-        btnReqCode.className = 'button';
-        btnReqCode.style.cssText = 'padding: 4px 9px; font-size: 11px; min-height: 28px; border: 1px solid var(--line); background: #fbf9fe;';
-        btnReqCode.textContent = '📨 Запросить код';
-        btnReqCode.addEventListener('click', () => requestCode(task.id));
-
-        actionsDiv.append(btnApprove, btnReject, btnReqCode);
+        actionsDiv.append(btnApprove, btnReqCode, btnReject);
       }
 
-      // Copy info button
-      const btnCopy = document.createElement('button');
-      btnCopy.className = 'text-button';
-      btnCopy.style.cssText = 'padding: 4px 6px; font-size: 11px;';
-      btnCopy.textContent = '📋 Копия';
-      btnCopy.addEventListener('click', async () => {
-        const fullText = `Заявка #${task.task_number}\nКлюч: ${task.cdk_key}\nДанные: ${task.account_tag || ''}\nКод: ${task.code_from_email || 'не указан'}`;
-        try {
-          await navigator.clipboard.writeText(fullText);
-          btnCopy.textContent = 'Скопировано ✓';
-          setTimeout(() => btnCopy.textContent = '📋 Копия', 1600);
-        } catch {}
-      });
-      actionsDiv.append(btnCopy);
+      const fullCopyText = `Заявка #${task.task_number}\nКлюч: ${task.cdk_key}\nПочта: ${creds.email || '-'}\nПароль: ${creds.password || '-'}\nКод: ${creds.code || 'не указан'}`;
+      actionsDiv.append(makeMiniCopyBtn('📋 Всё', fullCopyText));
 
       const dateStr = task.created_at ? new Date(task.created_at).toLocaleString('ru-RU') : '—';
 
@@ -273,14 +407,13 @@
         cell(`#${task.task_number}`, true),
         cell(task.cdk_key, true),
         cell(dataDiv),
-        cell('Верификация'),
         cell(dateStr, false, 'font-size: 11px; color: var(--muted); white-space: nowrap;'),
         cell(statusPill(pillLabel, pillTone)),
         cell(actionsDiv)
       ];
     };
 
-    renderTable(tbody, filtered, makeRow, 7);
+    renderTable(tbody, filtered, makeRow, 6);
   }
 
   async function approveTask(id) {
@@ -317,20 +450,100 @@
     }
   }
 
-  async function requestCode(id) {
+  async function requestCode(id, repeat = false, btnEl = null) {
     try {
-      const res = await authFetch(`/api/admin/tasks/${id}/request-code`, { method: 'POST' });
+      if (btnEl) btnEl.disabled = true;
+      const res = await authFetch(`/api/admin/tasks/${id}/request-code`, {
+        method: 'POST',
+        body: JSON.stringify({ repeat })
+      });
       const data = await res.json();
       if (data.success) {
-        alert('Запрос на ввод кода отправлен клиенту!');
-        await loadTasks();
+        if (btnEl) {
+          btnEl.textContent = '✓ Запрос отправлен';
+          setTimeout(() => loadTasks(false), 900);
+        } else {
+          await loadTasks(false);
+        }
       } else {
+        if (btnEl) btnEl.disabled = false;
         alert(data.error || 'Ошибка запроса кода');
       }
     } catch (e) {
+      if (btnEl) btnEl.disabled = false;
       alert('Ошибка при запросе кода');
     }
   }
+
+  // Suppliers / Operators Management (Super Admin only)
+  async function loadOperators() {
+    try {
+      const res = await authFetch('/api/admin/operators');
+      const data = await res.json();
+      const list = Array.isArray(data.operators) ? data.operators : [];
+      const tbody = byId('operators-rows');
+      if (!tbody) return;
+
+      const makeRow = op => {
+        const delBtn = document.createElement('button');
+        delBtn.className = 'text-button';
+        delBtn.style.cssText = 'color: var(--bad); font-size: 12px;';
+        delBtn.textContent = 'Удалить';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Удалить доступ поставщика «${op.username}»?`)) return;
+          await authFetch(`/api/admin/operators/${op.id}`, { method: 'DELETE' });
+          await loadOperators();
+        });
+        const dateStr = op.created_at ? new Date(op.created_at).toLocaleDateString('ru-RU') : '—';
+        return [
+          cell(op.username, true),
+          cell(statusPill('Только операции', 'success')),
+          cell(dateStr, false, 'font-size: 12px; color: var(--muted);'),
+          cell(delBtn)
+        ];
+      };
+      renderTable(tbody, list, makeRow, 4);
+    } catch {}
+  }
+
+  byId('create-operator-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const username = byId('op-new-username').value.trim();
+    const password = byId('op-new-password').value.trim();
+    const resBox = byId('operator-create-result');
+    if (!username || !password) return;
+
+    try {
+      const res = await authFetch('/api/admin/operators', {
+        method: 'POST',
+        body: JSON.stringify({ username, password, allowed_tabs: ['tab-tasks'] })
+      });
+      const data = await res.json();
+      if (data.success) {
+        const adminUrl = `${location.origin}/admin.html`;
+        const inviteText = `Доступ поставщика (только операции):\nСайт: ${adminUrl}\nЛогин: ${username}\nПароль: ${password}`;
+        resBox.replaceChildren();
+        const p = document.createElement('p');
+        p.innerHTML = `<strong>✓ Поставщик «${username}» создан!</strong><br><span class="mono" style="font-size:12px;">Логин: ${username} · Пароль: ${password}</span>`;
+        const copyBtn = makeMiniCopyBtn('📋 Скопировать данные для отправки поставщику', inviteText, true);
+        copyBtn.style.marginTop = '8px';
+        resBox.append(p, copyBtn);
+        resBox.dataset.tone = 'success';
+        resBox.hidden = false;
+        byId('op-new-username').value = '';
+        byId('op-new-password').value = '';
+        await loadOperators();
+      } else {
+        resBox.textContent = data.error || 'Ошибка создания поставщика';
+        resBox.dataset.tone = 'error';
+        resBox.hidden = false;
+      }
+    } catch {
+      resBox.textContent = 'Ошибка соединения';
+      resBox.dataset.tone = 'error';
+      resBox.hidden = false;
+    }
+  });
 
   // 3. Vault / Keys Table
   function renderKeys() {
@@ -530,10 +743,30 @@
     });
   });
 
+  // Quick Filter Chips for Operations
+  document.querySelectorAll('#op-quick-filters [data-op-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#op-quick-filters [data-op-filter]').forEach(b => b.setAttribute('aria-pressed', b === btn));
+      const sel = byId('operation-status');
+      if (sel) sel.value = btn.dataset.opFilter;
+      renderOperations();
+    });
+  });
+
+  byId('btn-toggle-autorefresh')?.addEventListener('click', e => {
+    autoRefreshEnabled = !autoRefreshEnabled;
+    e.currentTarget.textContent = autoRefreshEnabled ? '🔄 Авто: ВКЛ (5с)' : '⏸ Авто: ВЫКЛ';
+  });
+
+  byId('btn-toggle-sound')?.addEventListener('click', e => {
+    soundEnabled = !soundEnabled;
+    e.currentTarget.textContent = soundEnabled ? '🔔 Звук: ВКЛ' : '🔕 Звук: ВЫКЛ';
+  });
+
   // Initial Check Authentication
   if (adminToken) {
     if (logoutBtn) logoutBtn.style.display = 'inline-block';
-    loadAllData();
+    initSession();
   } else {
     showLogin();
   }

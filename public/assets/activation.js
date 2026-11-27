@@ -407,6 +407,7 @@
 
         if (codeRequestedBanner) {
           if (currentTask.code_requested === 1) {
+            codeRequestedBanner.textContent = '📨 ' + (currentTask.message || 'Поставщик запросил код подтверждения из вашего письма! Пожалуйста, укажите его ниже.');
             codeRequestedBanner.style.display = 'block';
             if (codeForm.hidden) toggleCode(false);
           } else {

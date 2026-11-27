@@ -37,7 +37,7 @@
         <a href="admin.html" aria-current="page">Управление</a>
       </nav>
       <div style="display: flex; align-items: center; gap: 10px;">
-        <span class="demo-badge"><i></i>Шлюз активен</span>
+        <span class="demo-badge" id="admin-user-badge"><i></i>Шлюз активен</span>
         <button id="admin-logout-btn" class="text-button" type="button" style="font-size: 12px; display: none;">Выйти</button>
       </div>
     </div>
@@ -52,9 +52,10 @@
     <div class="console-layout">
       <div class="console-nav" role="tablist" aria-label="Подразделы панели" data-tabs>
         <button id="tab-overview" role="tab" type="button" aria-selected="true" aria-controls="overview"><span aria-hidden="true" class="nav-glyph">⊞</span> Обзор</button>
-        <button id="tab-operations" role="tab" type="button" aria-selected="false" aria-controls="operations" tabindex="-1"><span aria-hidden="true" class="i i-clock"></span> Операции</button>
+        <button id="tab-operations" role="tab" type="button" aria-selected="false" aria-controls="operations" tabindex="-1"><span aria-hidden="true" class="i i-clock"></span> Операции <span id="nav-pending-badge" style="margin-left:auto; font-size:11px; font-weight:700; color:var(--action);"></span></button>
         <button id="tab-vault" role="tab" type="button" aria-selected="false" aria-controls="vault" tabindex="-1"><span aria-hidden="true" class="i i-key"></span> Ключи Verif</button>
         <button id="tab-generate" role="tab" type="button" aria-selected="false" aria-controls="generate" tabindex="-1"><span aria-hidden="true" class="nav-glyph">＋</span> Генератор</button>
+        <button id="tab-operators" role="tab" type="button" aria-selected="false" aria-controls="operators" tabindex="-1"><span aria-hidden="true" class="nav-glyph">👤</span> Поставщики</button>
         <button id="tab-editor" role="tab" type="button" aria-selected="false" aria-controls="editor" tabindex="-1"><span aria-hidden="true" class="nav-glyph">⚙</span> Редактор сайта</button>
       </div>
 
@@ -115,14 +116,25 @@
       <section class="admin-panel" id="operations" role="tabpanel" aria-labelledby="tab-operations" hidden>
         <div class="surface table-surface">
           <div class="split-header">
-            <div><h2>Журнал заявок и верификации</h2><p>Подтверждение верификации, запрос кода из письма и отклонение заявок.</p></div>
-            <button class="text-button" type="button" id="btn-refresh-operations">🔄 Обновить список</button>
+            <div><h2>Очередь операций и верификации</h2><p>Копирование почты, пароля и кода в 1 клик, повторный запрос кода и подтверждение заявок.</p></div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <button class="text-button" type="button" id="btn-toggle-autorefresh" style="font-size: 12px;">🔄 Авто: ВКЛ (5с)</button>
+              <button class="text-button" type="button" id="btn-toggle-sound" style="font-size: 12px;">🔔 Звук: ВКЛ</button>
+              <button class="text-button" type="button" id="btn-refresh-operations" style="font-size: 12px;">↻ Обновить</button>
+            </div>
           </div>
-          <div class="table-tools">
-            <input class="table-filter" id="operation-search" type="search" aria-label="Поиск операции" placeholder="Номер заявки, Verif или email">
-            <select class="select-filter" id="operation-status" aria-label="Статус операции">
+          <div class="table-tools" style="margin-bottom: 10px;">
+            <div class="segmented" role="group" aria-label="Быстрый фильтр" id="op-quick-filters">
+              <button type="button" data-op-filter="PROCESSING" aria-pressed="false">⏳ Ожидают (<span id="cnt-op-pending">0</span>)</button>
+              <button type="button" data-op-filter="WITH_CODE" aria-pressed="false">🔥 С кодом (<span id="cnt-op-code">0</span>)</button>
+              <button type="button" data-op-filter="SUCCESS" aria-pressed="false">✓ Готовые</button>
+              <button type="button" data-op-filter="" aria-pressed="true">Все</button>
+            </div>
+            <input class="table-filter" id="operation-search" type="search" aria-label="Поиск операции" placeholder="Номер заявки, Verif, почта или код">
+            <select class="select-filter" id="operation-status" aria-label="Статус операции" style="display:none;">
               <option value="">Все статусы</option>
               <option value="PROCESSING">В обработке</option>
+              <option value="WITH_CODE">С кодом</option>
               <option value="SUCCESS">Активирован</option>
               <option value="ERROR">Ошибка / Отклонено</option>
             </select>
@@ -133,11 +145,10 @@
                 <tr>
                   <th scope="col">№ Заявки</th>
                   <th scope="col">Ключ Verif</th>
-                  <th scope="col">Клиент / Данные</th>
-                  <th scope="col">Тариф</th>
+                  <th scope="col">Данные клиента (быстрое копирование)</th>
                   <th scope="col">Дата</th>
                   <th scope="col">Статус</th>
-                  <th scope="col">Действия оператора</th>
+                  <th scope="col">Действия</th>
                 </tr>
               </thead>
               <tbody id="operation-rows"></tbody>
@@ -205,6 +216,51 @@
             </div>
           </form>
           <div class="feedback" id="generator-result" role="status" style="margin-top: 18px;" hidden></div>
+        </div>
+      </section>
+
+      <!-- Tab 4.5: SUPPLIERS / OPERATORS (Super Admin Only) -->
+      <section class="admin-panel" id="operators" role="tabpanel" aria-labelledby="tab-operators" hidden>
+        <div class="surface" style="padding: 22px; margin-bottom: 16px;">
+          <div class="panel-heading">
+            <h2>Доступ для поставщиков (операторов)</h2>
+            <p>Создайте логин и пароль для поставщика — при входе ему будет видна <strong>только вкладка «Операции»</strong> (копирование данных, запрос кода, подтверждение и отклонение заявок).</p>
+          </div>
+          <form id="create-operator-form" style="max-width: 520px; margin-top: 14px;">
+            <div class="editor-grid" style="margin-bottom: 14px;">
+              <div class="editor-field">
+                <label for="op-new-username">Логин поставщика</label>
+                <input type="text" id="op-new-username" placeholder="postavshik1" minlength="3" required>
+              </div>
+              <div class="editor-field">
+                <label for="op-new-password">Пароль поставщика</label>
+                <input type="text" id="op-new-password" placeholder="Придумайте пароль" minlength="4" required>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="button primary" id="btn-create-operator"><span>＋ Создать аккаунт поставщика</span></button>
+            </div>
+          </form>
+          <div class="feedback" id="operator-create-result" role="status" hidden style="margin-top: 14px;"></div>
+        </div>
+
+        <div class="surface table-surface">
+          <div class="split-header">
+            <div><h2>Активные поставщики</h2><p>Список выданных доступов в очередь операций</p></div>
+          </div>
+          <div class="table-scroll" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Логин</th>
+                  <th scope="col">Доступ</th>
+                  <th scope="col">Создан</th>
+                  <th scope="col">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="operators-rows"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -376,11 +432,16 @@
       <h2 id="login-title">Вход в панель управления</h2>
     </div>
     <form id="login-form" novalidate style="margin-top: 14px;">
-      <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px;">Введите пароль администратора для получения доступа.</p>
+      <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px;">Для администратора оставьте логин пустым (или введите <code>admin</code>). Поставщики вводят выданный логин и пароль.</p>
+      <label class="field-label" for="admin-username-input">Логин</label>
+      <div class="key-field" style="margin-bottom: 12px;">
+        <span class="i i-mail" aria-hidden="true"></span>
+        <input id="admin-username-input" type="text" placeholder="admin или логин поставщика" autocomplete="username">
+      </div>
       <label class="field-label" for="admin-password-input">Пароль</label>
       <div class="key-field" style="margin-bottom: 14px;">
         <span class="i i-key" aria-hidden="true"></span>
-        <input id="admin-password-input" type="password" placeholder="admin123" autocomplete="current-password" autofocus required>
+        <input id="admin-password-input" type="password" placeholder="Пароль" autocomplete="current-password" autofocus required>
       </div>
       <div class="feedback" id="login-result" role="status" hidden style="margin-bottom: 14px;"></div>
       <div class="form-actions" style="margin-top: 8px;">
